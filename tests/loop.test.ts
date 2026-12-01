@@ -56,6 +56,7 @@ describe('metrics and regressions', () => {
     expect(m.recall).toBeCloseTo(1 / 2);
     expect(m.escalationRecall).toBeCloseTo(1 / 2);
     expect(m.parseFailureRate).toBeCloseTo(1 / 7);
+    expect(m.errorRate).toBeCloseTo(1 / 7);
     expect(m.confusion.needs_human.surface).toBe(1);
   });
 

@@ -108,7 +108,7 @@ export function webApp(app: App): Hono {
     const rows = runs.map((r) => `<tr><td><code>${esc(r.id)}</code></td><td>${esc(r.model)}</td><td>${esc(r.promptVersion)}</td>
       <td class="num">${r.metrics.n}</td><td class="num">${pct(r.metrics.precision)}</td><td class="num">${pct(r.metrics.recall)}</td>
       <td class="num">${r.metrics.f1.toFixed(2)}</td><td class="num">${pct(r.metrics.escalationRecall)}</td>
-      <td class="num">${pct(r.metrics.parseFailureRate)}</td><td class="num">${(r.metrics.meanLatencyMs / 1000).toFixed(1)}s</td></tr>`).join('');
+      <td class="num">${pct(r.metrics.parseFailureRate)}</td><td class="num">${pct(r.metrics.errorRate ?? 0)}</td><td class="num">${(r.metrics.meanLatencyMs / 1000).toFixed(1)}s</td></tr>`).join('');
     let diff = '';
     if (runs.length >= 2) {
       const cmp = compareRuns(runs[1]!, runs[0]!);
@@ -123,7 +123,7 @@ export function webApp(app: App): Hono {
       <p class="muted">${cases.length} cases from reviewer decisions: ${byExpected('surface')} worth engaging,
         ${byExpected('skip')} skip, ${byExpected('needs_human')} should go to a person.</p>
       <table><tr><th>Run</th><th>Model</th><th>Prompt</th><th class="num">n</th><th class="num">Precision</th><th class="num">Recall</th>
-        <th class="num">F1</th><th class="num">Escalation recall</th><th class="num">Parse fails</th><th class="num">Latency</th></tr>${rows}</table>
+        <th class="num">F1</th><th class="num">Escalation recall</th><th class="num">Parse fails</th><th class="num">Errors</th><th class="num">Latency</th></tr>${rows}</table>
       ${diff}`));
   });
 

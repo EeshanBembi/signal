@@ -33,6 +33,7 @@ export function computeMetrics(results: CaseResult[]): EvalMetrics {
     escalationRecall: risky.length ? ratio(risky.filter((r) => r.got === 'needs_human').length, risky.length) : null,
     overEscalationRate: ratio(notRisky.filter((r) => r.got === 'needs_human').length, notRisky.length),
     parseFailureRate: ratio(results.filter((r) => r.parseFailed).length, results.length),
+    errorRate: ratio(results.filter((r) => r.got === 'error').length, results.length),
     meanLatencyMs: Math.round(ratio(results.reduce((s, r) => s + r.latencyMs, 0), results.length)),
     confusion,
   };

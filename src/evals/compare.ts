@@ -31,6 +31,9 @@ export function compareRuns(a: EvalRun, b: EvalRun): Comparison {
   if (b.metrics.parseFailureRate > a.metrics.parseFailureRate) {
     regressions.push(`parse failures rose from ${pct(a.metrics.parseFailureRate)} to ${pct(b.metrics.parseFailureRate)}`);
   }
+  if ((b.metrics.errorRate ?? 0) > (a.metrics.errorRate ?? 0) + 0.05) {
+    regressions.push(`errors rose from ${pct(a.metrics.errorRate ?? 0)} to ${pct(b.metrics.errorRate ?? 0)}`);
+  }
   if ((a.metrics.escalationRecall ?? 0) > (b.metrics.escalationRecall ?? 0)) {
     regressions.push(`escalation recall fell from ${pct(a.metrics.escalationRecall ?? 0)} to ${pct(b.metrics.escalationRecall ?? 0)}`);
   }

@@ -1,4 +1,4 @@
-import { execFile } from 'node:child_process';
+import { spawn } from 'node:child_process';
 import { mkdtempSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -35,20 +35,26 @@ export class OpencodeLlm implements Llm {
   complete(prompt: string, opts: CompleteOptions = {}): Promise<string> {
     const full = opts.system ? `${opts.system}\n\n${prompt}` : prompt;
     return new Promise((resolve, reject) => {
-      execFile(
-        'opencode',
-        ['run', '--pure', '-m', this.name, '--format', 'json', full],
-        { cwd: this.cwd, timeout: this.timeoutMs, maxBuffer: 10 * 1024 * 1024 },
-        (err, stdout) => {
-          try {
-            const text = parseOpencodeEvents(stdout);
-            if (text) return resolve(text);
-            reject(err ?? new Error('opencode returned no text'));
-          } catch (e) {
-            reject(e);
-          }
-        },
-      );
+      // stdin must be closed: `opencode run` reads piped stdin as part of the message and waits for EOF.
+      const child = spawn('opencode', ['run', '--pure', '-m', this.name, '--format', 'json', full], {
+        cwd: this.cwd, stdio: ['ignore', 'pipe', 'pipe'],
+      });
+      let stdout = '';
+      let stderr = '';
+      child.stdout.on('data', (d: Buffer) => { stdout += d; });
+      child.stderr.on('data', (d: Buffer) => { stderr += d; });
+      const timer = setTimeout(() => child.kill('SIGTERM'), this.timeoutMs);
+      child.on('error', (e) => { clearTimeout(timer); reject(e); });
+      child.on('close', (code) => {
+        clearTimeout(timer);
+        try {
+          const text = parseOpencodeEvents(stdout);
+          if (text) return resolve(text);
+          reject(new Error(`opencode exited ${code} with no text${stderr ? `: ${stderr.slice(0, 300)}` : ''}`));
+        } catch (e) {
+          reject(e);
+        }
+      });
     });
   }
 }

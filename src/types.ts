@@ -113,6 +113,7 @@ export interface EvalMetrics {
   escalationRecall: number | null;
   overEscalationRate: number;
   parseFailureRate: number;
+  errorRate: number;
   meanLatencyMs: number;
   confusion: Record<Expected, Record<RankDecision | 'error', number>>;
 }

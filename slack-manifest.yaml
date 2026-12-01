@@ -1,0 +1,17 @@
+display_information:
+  name: Signal
+  description: Conversations worth joining, drafted for your review. Never posts for you.
+features:
+  bot_user:
+    display_name: Signal
+    always_online: true
+oauth_config:
+  scopes:
+    bot:
+      - chat:write
+settings:
+  interactivity:
+    is_enabled: true
+  socket_mode_enabled: true
+  org_deploy_enabled: false
+  token_rotation_enabled: false

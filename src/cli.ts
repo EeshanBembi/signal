@@ -20,7 +20,7 @@ function printMetrics(run: EvalRun): void {
   const m: EvalMetrics = run.metrics;
   console.log(`\n${run.id}  ${run.model}  ${run.promptVersion}  n=${m.n}`);
   console.log(`  precision ${pct(m.precision)}   recall ${pct(m.recall)}   F1 ${m.f1.toFixed(3)}`);
-  console.log(`  escalation recall ${pct(m.escalationRecall)}   over-escalation ${pct(m.overEscalationRate)}   parse failures ${pct(m.parseFailureRate)}   mean latency ${(m.meanLatencyMs / 1000).toFixed(1)}s`);
+  console.log(`  escalation recall ${pct(m.escalationRecall)}   over-escalation ${pct(m.overEscalationRate)}   parse failures ${pct(m.parseFailureRate)}   errors ${pct(m.errorRate ?? 0)}   mean latency ${(m.meanLatencyMs / 1000).toFixed(1)}s`);
   console.log('  confusion (rows expected, cols got):            surface  skip  needs_human  error');
   for (const [exp, row] of Object.entries(m.confusion)) {
     console.log(`    ${exp.padEnd(44)} ${String(row.surface).padStart(7)} ${String(row.skip).padStart(5)} ${String(row.needs_human).padStart(12)} ${String(row.error).padStart(6)}`);
@@ -99,6 +99,10 @@ evalCmd.command('run', { isDefault: true }).requiredOption('-c, --client <id>').
     });
     process.stderr.write('\n');
     printMetrics(run);
+    if ((run.metrics.errorRate ?? 0) > 0.2) {
+      console.log(`\nWARNING: ${Math.round(run.metrics.errorRate * 100)}% of cases errored (timeouts or provider failures). These metrics are not a judgment of the model.`);
+      process.exitCode = 1;
+    }
     if (o.baseline) {
       const base = scope.getEvalRun(o.baseline);
       if (!base) throw new Error(`No run ${o.baseline} for ${o.client}`);
