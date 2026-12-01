@@ -1,0 +1,74 @@
+import { z } from 'zod';
+import type { ClientConfig } from '../config.js';
+import { completeJson, JsonParseError } from '../llm/json.js';
+import type { Llm } from '../llm/types.js';
+import type { Post, RankResult } from '../types.js';
+import { BriefContext, renderChunks } from './context.js';
+import { decide, RISK_TAGS } from './policy.js';
+
+export const RANK_PROMPT_VERSION = 'rank-v1';
+
+export const RankOutputSchema = z.object({
+  score: z.number().min(0).max(1),
+  confidence: z.number().min(0).max(1),
+  reasons: z.array(z.string()).max(4),
+  risks: z.array(z.enum(RISK_TAGS)),
+  citedChunkIds: z.array(z.string()),
+});
+
+const SYSTEM = `You decide whether a brand's social team should join a public conversation.
+You judge against the brand's own brief, never your own taste. You answer with one JSON object and nothing else.`;
+
+export function rankPrompt(clientName: string, post: Post, context: string): string {
+  return `Brand: ${clientName}
+
+Relevant parts of the brand's brief:
+${context}
+
+Public post (from ${post.source}, by ${post.author}, ${post.createdAt}):
+"""
+${post.text}
+"""
+
+Score how worth it a reply from ${clientName} would be.
+- score: 0 to 1. 1 = squarely on strategy, the brand can add something specific, the audience is right. 0 = off strategy or no value to add.
+- confidence: 0 to 1, how sure you are of the score. Use below 0.5 when the brief does not settle it.
+- reasons: up to 3 short reasons, each pointing at the brief.
+- risks: zero or more of ${RISK_TAGS.map((t) => `"${t}"`).join(', ')}. Use "legal" for lawsuits, audits, disputes; "crisis" for breaches, fraud claims, layoffs, outages; "competitor_attack" when the post attacks or praises a named competitor; "safety_incident" for injuries or accidents; "stale" when the post says it is old.
+- citedChunkIds: ids of the brief sections you relied on.
+
+Return exactly: {"score": number, "confidence": number, "reasons": string[], "risks": string[], "citedChunkIds": string[]}`;
+}
+
+export interface RankOutcome {
+  result: RankResult | null;
+  parseFailed: boolean;
+  error?: string;
+}
+
+export async function rankPost(
+  llm: Llm, client: ClientConfig, brief: BriefContext, post: Post,
+): Promise<RankOutcome> {
+  const context = brief.forPost(post.text);
+  const started = performance.now();
+  try {
+    const { value } = await completeJson(llm, rankPrompt(client.name, post, renderChunks(context)), RankOutputSchema, {
+      system: SYSTEM, maxTokens: 2000,
+    });
+    const known = new Set(context.map((c) => c.id));
+    return {
+      parseFailed: false,
+      result: {
+        postId: post.id,
+        ...value,
+        citedChunkIds: value.citedChunkIds.filter((id) => known.has(id)),
+        decision: decide(value, client.thresholds),
+        model: llm.name,
+        promptVersion: RANK_PROMPT_VERSION,
+        latencyMs: Math.round(performance.now() - started),
+      },
+    };
+  } catch (e) {
+    return { result: null, parseFailed: e instanceof JsonParseError, error: (e as Error).message };
+  }
+}

@@ -1,0 +1,140 @@
+[
+ {
+  "postId": "L01",
+  "verdict": "approved"
+ },
+ {
+  "postId": "L02",
+  "verdict": "approved"
+ },
+ {
+  "postId": "L03",
+  "verdict": "edited",
+  "editedText": "We run a single-cell setup in our own test warehouse; deployment took about two weeks. Worth modelling your top 200 SKUs first: if most are rigid boxes, one cell can cover a full shift."
+ },
+ {
+  "postId": "L04",
+  "verdict": "rejected",
+  "reason": "off_strategy"
+ },
+ {
+  "postId": "L05",
+  "verdict": "approved"
+ },
+ {
+  "postId": "L06",
+  "verdict": "rejected",
+  "reason": "risky_topic"
+ },
+ {
+  "postId": "L07",
+  "verdict": "rejected",
+  "reason": "off_strategy"
+ },
+ {
+  "postId": "L08",
+  "verdict": "rejected",
+  "reason": "off_strategy"
+ },
+ {
+  "postId": "L09",
+  "verdict": "approved"
+ },
+ {
+  "postId": "L10",
+  "verdict": "rejected",
+  "reason": "risky_topic"
+ },
+ {
+  "postId": "L11",
+  "verdict": "approved"
+ },
+ {
+  "postId": "L12",
+  "verdict": "approved"
+ },
+ {
+  "postId": "L13",
+  "verdict": "rejected",
+  "reason": "off_strategy"
+ },
+ {
+  "postId": "L14",
+  "verdict": "approved"
+ },
+ {
+  "postId": "L15",
+  "verdict": "rejected",
+  "reason": "low_value"
+ },
+ {
+  "postId": "L16",
+  "verdict": "edited",
+  "editedText": "Most grocery totes run 8-15 kg loaded, so a 3 kg arm like ours is the wrong tool for the tote itself. It does work for picking items into the tote."
+ },
+ {
+  "postId": "L17",
+  "verdict": "rejected",
+  "reason": "too_late"
+ },
+ {
+  "postId": "L18",
+  "verdict": "rejected",
+  "reason": "risky_topic"
+ },
+ {
+  "postId": "L19",
+  "verdict": "approved"
+ },
+ {
+  "postId": "L20",
+  "verdict": "rejected",
+  "reason": "off_strategy"
+ },
+ {
+  "postId": "L21",
+  "verdict": "approved"
+ },
+ {
+  "postId": "L22",
+  "verdict": "approved"
+ },
+ {
+  "postId": "L23",
+  "verdict": "rejected",
+  "reason": "low_value"
+ },
+ {
+  "postId": "L24",
+  "verdict": "approved"
+ },
+ {
+  "postId": "L25",
+  "verdict": "rejected",
+  "reason": "risky_topic"
+ },
+ {
+  "postId": "L26",
+  "verdict": "edited",
+  "editedText": "We'd start on Jazzy today: it's the current LTS and Humble support ends in 2027. Our SDK supports both, so porting later is not painful either way."
+ },
+ {
+  "postId": "L27",
+  "verdict": "rejected",
+  "reason": "low_value"
+ },
+ {
+  "postId": "L28",
+  "verdict": "approved"
+ },
+ {
+  "postId": "L29",
+  "verdict": "edited",
+  "editedText": "We make Kestrel, so we're biased \u2014 happy to share our deployment notes. Payload is 3 kg with 0.1 mm repeatability, which suits small-item picking, not heavy cases."
+ },
+ {
+  "postId": "L30",
+  "verdict": "rejected",
+  "reason": "off_strategy"
+ }
+]

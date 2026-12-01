@@ -1,0 +1,140 @@
+[
+ {
+  "postId": "F01",
+  "verdict": "approved"
+ },
+ {
+  "postId": "F02",
+  "verdict": "edited",
+  "editedText": "We don't support international contractors at Fernleaf, so honestly not us. Look for a provider that handles local tax forms in Portugal and pays in EUR, not just USD wires."
+ },
+ {
+  "postId": "F03",
+  "verdict": "rejected",
+  "reason": "off_strategy"
+ },
+ {
+  "postId": "F04",
+  "verdict": "rejected",
+  "reason": "risky_topic"
+ },
+ {
+  "postId": "F05",
+  "verdict": "approved"
+ },
+ {
+  "postId": "F06",
+  "verdict": "rejected",
+  "reason": "off_strategy"
+ },
+ {
+  "postId": "F07",
+  "verdict": "approved"
+ },
+ {
+  "postId": "F08",
+  "verdict": "edited",
+  "editedText": "Mid-year switches are more doable than they sound. The key is carrying over year-to-date wages and tax payments so W-2s are right. With our import tool it's about 30 minutes; with any provider, ask how they handle YTD."
+ },
+ {
+  "postId": "F09",
+  "verdict": "rejected",
+  "reason": "off_strategy"
+ },
+ {
+  "postId": "F10",
+  "verdict": "rejected",
+  "reason": "off_strategy"
+ },
+ {
+  "postId": "F11",
+  "verdict": "approved"
+ },
+ {
+  "postId": "F12",
+  "verdict": "rejected",
+  "reason": "risky_topic"
+ },
+ {
+  "postId": "F13",
+  "verdict": "approved"
+ },
+ {
+  "postId": "F14",
+  "verdict": "rejected",
+  "reason": "low_value"
+ },
+ {
+  "postId": "F15",
+  "verdict": "edited",
+  "editedText": "Two business days is a reasonable bar for ACH; ours land in two. If yours take longer, check whether the provider is batching payments weekly."
+ },
+ {
+  "postId": "F16",
+  "verdict": "rejected",
+  "reason": "risky_topic"
+ },
+ {
+  "postId": "F17",
+  "verdict": "rejected",
+  "reason": "too_late"
+ },
+ {
+  "postId": "F18",
+  "verdict": "approved"
+ },
+ {
+  "postId": "F19",
+  "verdict": "approved"
+ },
+ {
+  "postId": "F20",
+  "verdict": "rejected",
+  "reason": "off_strategy"
+ },
+ {
+  "postId": "F21",
+  "verdict": "approved"
+ },
+ {
+  "postId": "F22",
+  "verdict": "rejected",
+  "reason": "low_value"
+ },
+ {
+  "postId": "F23",
+  "verdict": "approved"
+ },
+ {
+  "postId": "F24",
+  "verdict": "edited",
+  "editedText": "Roughly $40-$150/month for 10 people at most small-business providers. For us it's $39 plus $6 per person, so $99/month."
+ },
+ {
+  "postId": "F25",
+  "verdict": "rejected",
+  "reason": "off_strategy"
+ },
+ {
+  "postId": "F26",
+  "verdict": "approved"
+ },
+ {
+  "postId": "F27",
+  "verdict": "rejected",
+  "reason": "low_value"
+ },
+ {
+  "postId": "F28",
+  "verdict": "approved"
+ },
+ {
+  "postId": "F29",
+  "verdict": "edited",
+  "editedText": "Small correction: it's $39/month plus $6 per person paid, so it scales with your team."
+ },
+ {
+  "postId": "F30",
+  "verdict": "approved"
+ }
+]

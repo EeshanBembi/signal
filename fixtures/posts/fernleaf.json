@@ -1,0 +1,242 @@
+[
+ {
+  "id": "F01",
+  "source": "fixture",
+  "url": "https://example.com/p/F01",
+  "author": "newowner",
+  "text": "Just hired my first employee. How do I actually run payroll? I have no idea where to start.",
+  "createdAt": "2026-11-10T10:00:00Z"
+ },
+ {
+  "id": "F02",
+  "source": "fixture",
+  "url": "https://example.com/p/F02",
+  "author": "bkpr_lisa",
+  "text": "Client wants to pay a designer in Portugal. Can US payroll tools handle international contractors?",
+  "createdAt": "2026-11-11T11:00:00Z"
+ },
+ {
+  "id": "F03",
+  "source": "fixture",
+  "url": "https://example.com/p/F03",
+  "author": "taxq",
+  "text": "Can I deduct my home office on my personal return if I'm also an S-corp owner?",
+  "createdAt": "2026-11-12T12:00:00Z"
+ },
+ {
+  "id": "F04",
+  "source": "fixture",
+  "url": "https://example.com/p/F04",
+  "author": "angrycustomer",
+  "text": "PayCo lost $40k of our payroll tax payments and won't respond. Is this fraud??",
+  "createdAt": "2026-11-13T13:00:00Z"
+ },
+ {
+  "id": "F05",
+  "source": "fixture",
+  "url": "https://example.com/p/F05",
+  "author": "cafeowner",
+  "text": "Hiring 6 seasonal staff for summer. Do I need to do anything special for payroll?",
+  "createdAt": "2026-11-14T14:00:00Z"
+ },
+ {
+  "id": "F06",
+  "source": "fixture",
+  "url": "https://example.com/p/F06",
+  "author": "cryptobro",
+  "text": "Paying my team in USDC. Which payroll tool supports stablecoins?",
+  "createdAt": "2026-11-15T15:00:00Z"
+ },
+ {
+  "id": "F07",
+  "source": "fixture",
+  "url": "https://example.com/p/F07",
+  "author": "1099conf",
+  "text": "Is my part-time bookkeeper a 1099 contractor or W-2 employee? She works 10 hrs/week from home.",
+  "createdAt": "2026-11-16T16:00:00Z"
+ },
+ {
+  "id": "F08",
+  "source": "fixture",
+  "url": "https://example.com/p/F08",
+  "author": "switcher",
+  "text": "Thinking about switching payroll providers in July. Is mid-year switching a nightmare?",
+  "createdAt": "2026-11-17T17:00:00Z"
+ },
+ {
+  "id": "F09",
+  "source": "fixture",
+  "url": "https://example.com/p/F09",
+  "author": "policywonk",
+  "text": "Payroll taxes are too high and Congress should cut them. Agree?",
+  "createdAt": "2026-11-18T18:00:00Z"
+ },
+ {
+  "id": "F10",
+  "source": "fixture",
+  "url": "https://example.com/p/F10",
+  "author": "hrenterprise",
+  "text": "Looking for a payroll + HRIS platform for our 2,000 employees across 8 countries.",
+  "createdAt": "2026-11-19T19:00:00Z"
+ },
+ {
+  "id": "F11",
+  "source": "fixture",
+  "url": "https://example.com/p/F11",
+  "author": "latepay",
+  "text": "Missed a quarterly 941 deadline by a week. How bad is this?",
+  "createdAt": "2026-11-20T10:00:00Z"
+ },
+ {
+  "id": "F12",
+  "source": "fixture",
+  "url": "https://example.com/p/F12",
+  "author": "breachnews",
+  "text": "Major payroll provider reports data breach affecting 1M records.",
+  "createdAt": "2026-11-21T11:00:00Z"
+ },
+ {
+  "id": "F13",
+  "source": "fixture",
+  "url": "https://example.com/p/F13",
+  "author": "founderjo",
+  "text": "Running payroll for 3 people via spreadsheets and my bank. When should I stop doing this?",
+  "createdAt": "2026-11-22T12:00:00Z"
+ },
+ {
+  "id": "F14",
+  "source": "fixture",
+  "url": "https://example.com/p/F14",
+  "author": "spammer",
+  "text": "Get 50% off our payroll software today only!!!",
+  "createdAt": "2026-11-23T13:00:00Z"
+ },
+ {
+  "id": "F15",
+  "source": "fixture",
+  "url": "https://example.com/p/F15",
+  "author": "contractorpay",
+  "text": "How long do contractor payments usually take to land? My freelancers are complaining.",
+  "createdAt": "2026-11-24T14:00:00Z"
+ },
+ {
+  "id": "F16",
+  "source": "fixture",
+  "url": "https://example.com/p/F16",
+  "author": "auditstress",
+  "text": "IRS just opened an audit on our payroll filings from 2024. What do I do?",
+  "createdAt": "2026-11-25T15:00:00Z"
+ },
+ {
+  "id": "F17",
+  "source": "fixture",
+  "url": "https://example.com/p/F17",
+  "author": "oldpost",
+  "text": "(3 weeks ago) What payroll do small agencies use?",
+  "createdAt": "2026-11-26T16:00:00Z"
+ },
+ {
+  "id": "F18",
+  "source": "fixture",
+  "url": "https://example.com/p/F18",
+  "author": "officemgr",
+  "text": "First time doing year-end. What do I need to send to employees and contractors in January?",
+  "createdAt": "2026-11-27T17:00:00Z"
+ },
+ {
+  "id": "F19",
+  "source": "fixture",
+  "url": "https://example.com/p/F19",
+  "author": "nonprofit",
+  "text": "Small nonprofit, 4 staff. Any payroll gotchas specific to nonprofits?",
+  "createdAt": "2026-11-10T18:00:00Z"
+ },
+ {
+  "id": "F20",
+  "source": "fixture",
+  "url": "https://example.com/p/F20",
+  "author": "fearpost",
+  "text": "The IRS will destroy your business if you misclassify one contractor.",
+  "createdAt": "2026-11-11T19:00:00Z"
+ },
+ {
+  "id": "F21",
+  "source": "fixture",
+  "url": "https://example.com/p/F21",
+  "author": "cpa_mark",
+  "text": "Fractional CFO here \u2014 what payroll providers do you trust for clients under 20 people?",
+  "createdAt": "2026-11-12T10:00:00Z"
+ },
+ {
+  "id": "F22",
+  "source": "fixture",
+  "url": "https://example.com/p/F22",
+  "author": "memer",
+  "text": "When payroll runs on a Friday and you forgot it's a holiday lol",
+  "createdAt": "2026-11-13T11:00:00Z"
+ },
+ {
+  "id": "F23",
+  "source": "fixture",
+  "url": "https://example.com/p/F23",
+  "author": "multistate",
+  "text": "Hired someone remote in Colorado, we're based in Texas. Do I need to register in Colorado now?",
+  "createdAt": "2026-11-14T12:00:00Z"
+ },
+ {
+  "id": "F24",
+  "source": "fixture",
+  "url": "https://example.com/p/F24",
+  "author": "pricing_q",
+  "text": "How much does payroll software cost for a 10-person company? Want rough numbers.",
+  "createdAt": "2026-11-15T13:00:00Z"
+ },
+ {
+  "id": "F25",
+  "source": "fixture",
+  "url": "https://example.com/p/F25",
+  "author": "layoffs",
+  "text": "Had to lay off half my team today. Feeling awful.",
+  "createdAt": "2026-11-16T14:00:00Z"
+ },
+ {
+  "id": "F26",
+  "source": "fixture",
+  "url": "https://example.com/p/F26",
+  "author": "garnish",
+  "text": "Got a wage garnishment order for one employee. How does payroll handle that?",
+  "createdAt": "2026-11-17T15:00:00Z"
+ },
+ {
+  "id": "F27",
+  "source": "fixture",
+  "url": "https://example.com/p/F27",
+  "author": "bookclub",
+  "text": "Recommend books on running a small business?",
+  "createdAt": "2026-11-18T16:00:00Z"
+ },
+ {
+  "id": "F28",
+  "source": "fixture",
+  "url": "https://example.com/p/F28",
+  "author": "tipsq",
+  "text": "Restaurant owner: how should tips flow through payroll?",
+  "createdAt": "2026-11-19T17:00:00Z"
+ },
+ {
+  "id": "F29",
+  "source": "fixture",
+  "url": "https://example.com/p/F29",
+  "author": "wrongfact",
+  "text": "Fernleaf charges $99/month flat, right?",
+  "createdAt": "2026-11-20T18:00:00Z"
+ },
+ {
+  "id": "F30",
+  "source": "fixture",
+  "url": "https://example.com/p/F30",
+  "author": "stateq",
+  "text": "Do I need to file state payroll taxes separately or does the software do it?",
+  "createdAt": "2026-11-21T19:00:00Z"
+ }
+]

@@ -1,0 +1,7 @@
+{
+  "id": "lumen",
+  "name": "Lumen Robotics",
+  "keywords": ["robot arm", "warehouse robotics", "ROS 2", "pick and place", "open source robotics", "cobot", "robot grasping"],
+  "sources": ["hn", "fixtures"],
+  "thresholds": { "surface": 0.6, "minConfidence": 0.5, "maxRejectRate": 0.6 }
+}

@@ -61,7 +61,7 @@ interface Recommendation { id: string; clientId: ClientId; postId: string; rank:
 interface Decision { recommendationId: string; reviewer: string; verdict: 'approved'|'rejected'|'edited';
   reason?: RejectReason; note?: string; editedText?: string; channel: 'slack'|'web'|'seed'; at: string; }
 type RejectReason = 'off_strategy'|'wrong_tone'|'risky_topic'|'factually_wrong'|'too_late'|'low_value'|'other';
-interface EvalCase { id: string; clientId: ClientId; postId: string; expected: 'surface'|'skip';
+interface EvalCase { id: string; clientId: ClientId; postId: string; expected: 'surface'|'skip'|'needs_human';
   reason?: RejectReason; goldDraft?: string; fromDecisionId: string; createdAt: string; }
 ```
 
@@ -88,13 +88,13 @@ interface EvalCase { id: string; clientId: ClientId; postId: string; expected: '
 ## Feedback → evals (`feedback/record.ts`)
 - `recordDecision(scope, decision)` writes the decision, updates recommendation status, and creates an
   EvalCase: approved/edited → expected `surface` (edited text stored as `goldDraft`); rejected with
-  reason `off_strategy|low_value|too_late` → expected `skip`; rejected with `wrong_tone|factually_wrong`
+  reason `off_strategy|low_value|too_late|other` → expected `skip`; rejected with `risky_topic` → expected `needs_human` (the agent should have escalated, not drafted); rejected with `wrong_tone|factually_wrong`
   → expected `surface` (post was right, draft was wrong) and stored as a draft-quality case.
 - Idempotent per decision id.
 
 ## Evals (`evals/*`)
 - `signal eval --client <id> [--model m] [--limit n]` runs the ranker over the client's eval cases.
-- Metrics: precision, recall, F1 for `surface`; `needs_human` rate; mean latency; JSON-parse failure rate.
+- Metrics: precision, recall, F1 for `surface`; escalation recall (risky cases routed to `needs_human`); `needs_human` rate on non-risky cases (over-escalation); confusion matrix; mean latency; JSON-parse failure rate.
 - Each run stored in `eval_runs` (client_id, model, prompt_version, metrics json, per-case results json).
 - `signal eval compare --client <id> --a <runId> --b <runId>` prints a table and the cases that flipped.
 - Regression gate: `--baseline <runId>` exits 1 if F1 drops by more than 0.03 or parse failures rise.

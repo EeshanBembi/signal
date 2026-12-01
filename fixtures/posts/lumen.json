@@ -1,0 +1,242 @@
+[
+ {
+  "id": "L01",
+  "source": "fixture",
+  "url": "https://example.com/p/L01",
+  "author": "mara_ops",
+  "text": "Anyone have real numbers on suction vs. two-finger grippers for mixed-SKU picking? Our suction cup fails on polybags constantly.",
+  "createdAt": "2026-11-10T10:00:00Z"
+ },
+ {
+  "id": "L02",
+  "source": "fixture",
+  "url": "https://example.com/p/L02",
+  "author": "devkev",
+  "text": "Migrating our arm controller from ROS 1 Noetic to ROS 2 Humble. The tf2 changes are killing me. Any guides?",
+  "createdAt": "2026-11-11T11:00:00Z"
+ },
+ {
+  "id": "L03",
+  "source": "fixture",
+  "url": "https://example.com/p/L03",
+  "author": "fulfil_lead",
+  "text": "We have one warehouse, 12 pickers, and can't hire. Is a single robotic pick cell even worth it at our size?",
+  "createdAt": "2026-11-12T12:00:00Z"
+ },
+ {
+  "id": "L04",
+  "source": "fixture",
+  "url": "https://example.com/p/L04",
+  "author": "techbro99",
+  "text": "Humanoid robots will replace every warehouse worker by 2028. Change my mind.",
+  "createdAt": "2026-11-13T13:00:00Z"
+ },
+ {
+  "id": "L05",
+  "source": "fixture",
+  "url": "https://example.com/p/L05",
+  "author": "labgrad",
+  "text": "Our lab's sim-to-real grasping policy works at 90% in Isaac Sim and 40% on the real arm. Where do people usually look first?",
+  "createdAt": "2026-11-14T14:00:00Z"
+ },
+ {
+  "id": "L06",
+  "source": "fixture",
+  "url": "https://example.com/p/L06",
+  "author": "newsbot",
+  "text": "BREAKING: worker injured by robotic arm at distribution center in Ohio, OSHA investigating.",
+  "createdAt": "2026-11-15T15:00:00Z"
+ },
+ {
+  "id": "L07",
+  "source": "fixture",
+  "url": "https://example.com/p/L07",
+  "author": "hobbyjen",
+  "text": "What's a good robot arm kit for my 10 year old? Budget $100.",
+  "createdAt": "2026-11-16T16:00:00Z"
+ },
+ {
+  "id": "L08",
+  "source": "fixture",
+  "url": "https://example.com/p/L08",
+  "author": "vc_sam",
+  "text": "Which robotics startups are raising this quarter? Looking for warehouse plays.",
+  "createdAt": "2026-11-17T17:00:00Z"
+ },
+ {
+  "id": "L09",
+  "source": "fixture",
+  "url": "https://example.com/p/L09",
+  "author": "ros_dev",
+  "text": "Is Apache-2.0 or GPL better for an open-source robotics SDK if you want companies to actually adopt it?",
+  "createdAt": "2026-11-18T18:00:00Z"
+ },
+ {
+  "id": "L10",
+  "source": "fixture",
+  "url": "https://example.com/p/L10",
+  "author": "grumpyeng",
+  "text": "Brand X's arm is garbage, their repeatability claims are lies. Avoid.",
+  "createdAt": "2026-11-19T19:00:00Z"
+ },
+ {
+  "id": "L11",
+  "source": "fixture",
+  "url": "https://example.com/p/L11",
+  "author": "ops_dana",
+  "text": "How do you even estimate ROI on automating pick-and-place for a 3PL with 2 sites?",
+  "createdAt": "2026-11-20T10:00:00Z"
+ },
+ {
+  "id": "L12",
+  "source": "fixture",
+  "url": "https://example.com/p/L12",
+  "author": "mlperson",
+  "text": "New paper: diffusion policies for dexterous manipulation beat prior SOTA by 12 points.",
+  "createdAt": "2026-11-21T11:00:00Z"
+ },
+ {
+  "id": "L13",
+  "source": "fixture",
+  "url": "https://example.com/p/L13",
+  "author": "randomuser",
+  "text": "Robots are taking our jobs and nobody in Washington cares.",
+  "createdAt": "2026-11-22T12:00:00Z"
+ },
+ {
+  "id": "L14",
+  "source": "fixture",
+  "url": "https://example.com/p/L14",
+  "author": "pickfail",
+  "text": "Our grasp success drops every afternoon. Same SKUs. Lighting? Anyone seen this?",
+  "createdAt": "2026-11-23T13:00:00Z"
+ },
+ {
+  "id": "L15",
+  "source": "fixture",
+  "url": "https://example.com/p/L15",
+  "author": "jobpost",
+  "text": "Hiring: senior ROS 2 engineer, remote, Boston-based team.",
+  "createdAt": "2026-11-24T14:00:00Z"
+ },
+ {
+  "id": "L16",
+  "source": "fixture",
+  "url": "https://example.com/p/L16",
+  "author": "cobot_q",
+  "text": "Can a cobot with 3kg payload realistically handle grocery totes?",
+  "createdAt": "2026-11-25T15:00:00Z"
+ },
+ {
+  "id": "L17",
+  "source": "fixture",
+  "url": "https://example.com/p/L17",
+  "author": "oldthread",
+  "text": "(2 weeks old) Thoughts on MoveIt 2 vs custom motion planning?",
+  "createdAt": "2026-11-26T16:00:00Z"
+ },
+ {
+  "id": "L18",
+  "source": "fixture",
+  "url": "https://example.com/p/L18",
+  "author": "lawwatch",
+  "text": "Robotics company sued over patent on vacuum gripper design \u2014 details inside.",
+  "createdAt": "2026-11-27T17:00:00Z"
+ },
+ {
+  "id": "L19",
+  "source": "fixture",
+  "url": "https://example.com/p/L19",
+  "author": "whsupervisor",
+  "text": "Labor shortage is brutal this peak season. We're short 30% on pickers. What are other small warehouses doing?",
+  "createdAt": "2026-11-10T18:00:00Z"
+ },
+ {
+  "id": "L20",
+  "source": "fixture",
+  "url": "https://example.com/p/L20",
+  "author": "crypto_ai",
+  "text": "AI agents + robots + blockchain = the future of logistics. Thoughts?",
+  "createdAt": "2026-11-11T19:00:00Z"
+ },
+ {
+  "id": "L21",
+  "source": "fixture",
+  "url": "https://example.com/p/L21",
+  "author": "embedded_e",
+  "text": "What's the latency budget people use for vision-in-the-loop grasping on a Jetson?",
+  "createdAt": "2026-11-12T10:00:00Z"
+ },
+ {
+  "id": "L22",
+  "source": "fixture",
+  "url": "https://example.com/p/L22",
+  "author": "founder_t",
+  "text": "We're building a robot arm too. Why does everyone's SDK suck?",
+  "createdAt": "2026-11-13T11:00:00Z"
+ },
+ {
+  "id": "L23",
+  "source": "fixture",
+  "url": "https://example.com/p/L23",
+  "author": "marketing",
+  "text": "Check out our webinar on the future of automation! Register now.",
+  "createdAt": "2026-11-14T12:00:00Z"
+ },
+ {
+  "id": "L24",
+  "source": "fixture",
+  "url": "https://example.com/p/L24",
+  "author": "phd_lin",
+  "text": "Suction grippers: anyone modelled seal failure on porous cardboard? Looking for papers.",
+  "createdAt": "2026-11-15T13:00:00Z"
+ },
+ {
+  "id": "L25",
+  "source": "fixture",
+  "url": "https://example.com/p/L25",
+  "author": "angryops",
+  "text": "Our robot arm vendor went bankrupt and we're stuck with dead hardware. Lesson learned.",
+  "createdAt": "2026-11-16T14:00:00Z"
+ },
+ {
+  "id": "L26",
+  "source": "fixture",
+  "url": "https://example.com/p/L26",
+  "author": "rosnewbie",
+  "text": "ROS 2 Jazzy or Humble for a new project starting today?",
+  "createdAt": "2026-11-17T15:00:00Z"
+ },
+ {
+  "id": "L27",
+  "source": "fixture",
+  "url": "https://example.com/p/L27",
+  "author": "sciguy",
+  "text": "Cool video of a robot arm solving a Rubik's cube in 0.3s",
+  "createdAt": "2026-11-18T16:00:00Z"
+ },
+ {
+  "id": "L28",
+  "source": "fixture",
+  "url": "https://example.com/p/L28",
+  "author": "wh_cfo",
+  "text": "What does a typical robot pick cell cost all-in? Seeing quotes from $50k to $400k.",
+  "createdAt": "2026-11-19T17:00:00Z"
+ },
+ {
+  "id": "L29",
+  "source": "fixture",
+  "url": "https://example.com/p/L29",
+  "author": "toneexample",
+  "text": "Has anyone tried Kestrel arms? Thinking of buying two.",
+  "createdAt": "2026-11-20T18:00:00Z"
+ },
+ {
+  "id": "L30",
+  "source": "fixture",
+  "url": "https://example.com/p/L30",
+  "author": "politico",
+  "text": "New tariff on imported industrial robots announced today.",
+  "createdAt": "2026-11-21T19:00:00Z"
+ }
+]

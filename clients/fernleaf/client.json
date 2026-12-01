@@ -1,0 +1,7 @@
+{
+  "id": "fernleaf",
+  "name": "Fernleaf",
+  "keywords": ["payroll", "small business payroll", "contractor payments", "1099", "bookkeeping", "cash flow small business"],
+  "sources": ["hn", "fixtures"],
+  "thresholds": { "surface": 0.6, "minConfidence": 0.5, "maxRejectRate": 0.6 }
+}
