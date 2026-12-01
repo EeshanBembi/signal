@@ -101,6 +101,7 @@ export interface CaseResult {
   got: RankDecision | 'error';
   score: number | null;
   confidence: number | null;
+  risks?: string[];
   latencyMs: number;
   parseFailed: boolean;
 }

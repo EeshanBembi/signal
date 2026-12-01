@@ -4,6 +4,7 @@ import type { Llm } from '../llm/types.js';
 import { BriefContext } from '../agent/context.js';
 import { RANK_PROMPT_VERSION, rankPost } from '../agent/rank.js';
 import type { CaseResult, EvalCase, EvalRun } from '../types.js';
+import { decide } from '../agent/policy.js';
 import { computeMetrics } from './metrics.js';
 
 async function mapLimit<T, R>(items: T[], limit: number, fn: (item: T) => Promise<R>): Promise<R[]> {
@@ -37,7 +38,7 @@ export async function runEval(
     const result: CaseResult = {
       caseId: c.id, postId: c.postId, expected: c.expected,
       got: outcome.result?.decision ?? 'error',
-      score: outcome.result?.score ?? null, confidence: outcome.result?.confidence ?? null,
+      score: outcome.result?.score ?? null, confidence: outcome.result?.confidence ?? null, risks: outcome.result?.risks ?? [],
       latencyMs: Math.round(performance.now() - started), parseFailed: outcome.parseFailed,
     };
     opts.onCase?.(result);
@@ -45,4 +46,16 @@ export async function runEval(
   });
 
   return scope.saveEvalRun({ model: llm.name, promptVersion: RANK_PROMPT_VERSION, metrics: computeMetrics(results), results });
+}
+
+/**
+ * Re-applies the current decision policy to a stored run's model outputs, with no model calls.
+ * Policy and threshold changes can be judged in milliseconds against the same evidence.
+ */
+export function replayPolicy(scope: ClientScope, client: ClientConfig, base: EvalRun): EvalRun {
+  const results = base.results.map((r): CaseResult => {
+    if (r.got === 'error' || r.score === null || r.confidence === null || !r.risks) return r;
+    return { ...r, got: decide({ score: r.score, confidence: r.confidence, risks: r.risks }, client.thresholds) };
+  });
+  return scope.saveEvalRun({ model: base.model, promptVersion: `${base.promptVersion}+policy-replay`, metrics: computeMetrics(results), results });
 }

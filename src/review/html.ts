@@ -13,6 +13,7 @@ export function layout(title: string, body: string): string {
   @media (prefers-color-scheme: dark) { :root { --bg:#0c0a09; --card:#1c1917; --ink:#f5f5f4; --muted:#a8a29e;
           --line:#292524; --accent:#2dd4bf; --warn:#f59e0b; --bad:#f87171; --ok:#4ade80; } }
   * { box-sizing: border-box; }
+  a { color: var(--accent); }
   body { margin:0; font:15px/1.5 ui-sans-serif, system-ui, -apple-system, sans-serif; background:var(--bg); color:var(--ink); }
   header { border-bottom:1px solid var(--line); padding:14px 24px; display:flex; gap:20px; align-items:baseline; }
   header b { font-size:17px; letter-spacing:-0.01em; }

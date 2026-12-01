@@ -41,7 +41,7 @@ export async function runOnce(
 
   for (const post of scope.listUnrankedPosts(opts.limit ?? 20)) {
     const outcome = await rankPost(llm, client, brief, post);
-    scope.logLlmCall({ purpose: 'rank', model: llm.name, ok: !!outcome.result, latencyMs: outcome.result?.latencyMs ?? 0 });
+    scope.logLlmCall({ purpose: 'rank', model: llm.name, ok: !!outcome.result, latencyMs: outcome.latencyMs });
     if (!outcome.result) {
       summary.failed++;
       continue;

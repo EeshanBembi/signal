@@ -7,7 +7,7 @@ import { FakeLlm } from '../src/llm/fake.js';
 import { chunkBrief } from '../src/retrieval/chunk.js';
 import { client, post } from './helpers.js';
 
-const t = { surface: 0.6, minConfidence: 0.5 };
+const t = { surface: 0.6, minConfidence: 0.5, riskFloor: 0 };
 
 describe('decision policy', () => {
   it('surfaces confident, high-scoring posts and skips low ones', () => {
@@ -58,5 +58,13 @@ describe('ranking', () => {
   it('reports a parse failure instead of throwing', async () => {
     const outcome = await rankPost(new FakeLlm(() => 'I think it is good'), client(), brief, post('p'));
     expect(outcome).toMatchObject({ result: null, parseFailed: true });
+  });
+});
+
+describe('risk floor', () => {
+  it('skips irrelevant posts even when tagged risky, but escalates relevant risky ones', () => {
+    const tf = { surface: 0.6, minConfidence: 0.5, riskFloor: 0.25 };
+    expect(decide({ score: 0.03, confidence: 0.85, risks: ['crisis'] }, tf)).toBe('skip');
+    expect(decide({ score: 0.4, confidence: 0.85, risks: ['legal'] }, tf)).toBe('needs_human');
   });
 });

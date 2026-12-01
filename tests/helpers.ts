@@ -16,7 +16,7 @@ export const rank = (postId: string, over: Partial<RankResult> = {}): RankResult
 
 export const client = (over: Partial<ClientConfig> = {}): ClientConfig => ({
   id: 'acme', name: 'Acme Arms', keywords: ['robot arm'], sources: ['fixtures'],
-  thresholds: { surface: 0.6, minConfidence: 0.5, maxRejectRate: 0.6 },
+  thresholds: { surface: 0.6, minConfidence: 0.5, maxRejectRate: 0.6, riskFloor: 0.25 },
   brief: `# Acme brief
 
 ## Who we are

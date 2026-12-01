@@ -6,6 +6,7 @@ export const ThresholdsSchema = z.object({
   surface: z.number().min(0).max(1).default(0.6),
   minConfidence: z.number().min(0).max(1).default(0.5),
   maxRejectRate: z.number().min(0).max(1).default(0.6),
+  riskFloor: z.number().min(0).max(1).default(0.25),
 });
 
 export const ClientConfigSchema = z.object({
@@ -13,7 +14,7 @@ export const ClientConfigSchema = z.object({
   name: z.string().min(1),
   keywords: z.array(z.string()).min(1),
   sources: z.array(z.enum(['hn', 'fixtures'])).default(['fixtures']),
-  thresholds: ThresholdsSchema.default({ surface: 0.6, minConfidence: 0.5, maxRejectRate: 0.6 }),
+  thresholds: ThresholdsSchema.default({ surface: 0.6, minConfidence: 0.5, maxRejectRate: 0.6, riskFloor: 0.25 }),
 });
 
 export type ClientConfig = z.infer<typeof ClientConfigSchema> & { brief: string };

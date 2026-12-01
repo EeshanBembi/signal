@@ -2,7 +2,7 @@ import { Command } from 'commander';
 import { openApp } from './app.js';
 import { runOnce, silentNotifier, type Notifier } from './agent/pipeline.js';
 import { compareRuns } from './evals/compare.js';
-import { runEval } from './evals/run.js';
+import { replayPolicy, runEval } from './evals/run.js';
 import { seedLabels } from './feedback/seed.js';
 import { ingest, type IngestSource } from './ingest/index.js';
 import { makeLlm } from './llm/index.js';
@@ -129,6 +129,20 @@ evalCmd.command('compare').requiredOption('-c, --client <id>').requiredOption('-
     show('Now wrong', cmp.broken);
     console.log(cmp.regressed ? `\nREGRESSION: ${cmp.regressions.join('; ')}` : '\nNo regression.');
     if (cmp.regressed) process.exitCode = 1;
+  });
+
+evalCmd.command('replay').requiredOption('-c, --client <id>').requiredOption('--run <runId>')
+  .description('Re-apply the current decision policy to a stored run, without calling the model')
+  .action((o) => {
+    const { config, scope } = openApp().client(o.client);
+    const base = scope.getEvalRun(o.run);
+    if (!base) throw new Error(`No run ${o.run} for ${o.client}`);
+    if (!base.results.some((r) => r.risks)) throw new Error('That run predates stored risk tags; re-run it once to enable replay');
+    const run = replayPolicy(scope, config, base);
+    printMetrics(base);
+    printMetrics(run);
+    const cmp = compareRuns(base, run);
+    console.log(`\nNow right ${cmp.fixed.length}, now wrong ${cmp.broken.length}.${cmp.regressed ? ` REGRESSION: ${cmp.regressions.join('; ')}` : ''}`);
   });
 
 evalCmd.command('list').requiredOption('-c, --client <id>').action((o) => {

@@ -44,6 +44,7 @@ export interface RankOutcome {
   result: RankResult | null;
   parseFailed: boolean;
   error?: string;
+  latencyMs: number;
 }
 
 export async function rankPost(
@@ -58,6 +59,7 @@ export async function rankPost(
     const known = new Set(context.map((c) => c.id));
     return {
       parseFailed: false,
+      latencyMs: Math.round(performance.now() - started),
       result: {
         postId: post.id,
         ...value,
@@ -69,6 +71,6 @@ export async function rankPost(
       },
     };
   } catch (e) {
-    return { result: null, parseFailed: e instanceof JsonParseError, error: (e as Error).message };
+    return { result: null, parseFailed: e instanceof JsonParseError, error: (e as Error).message, latencyMs: Math.round(performance.now() - started) };
   }
 }
