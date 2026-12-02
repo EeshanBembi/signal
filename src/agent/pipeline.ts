@@ -21,6 +21,7 @@ export interface RunSummary {
   needsHuman: number;
   failed: number;
   heldBack: number;
+  errors: string[];
   health: HealthReport;
 }
 
@@ -37,13 +38,14 @@ export async function runOnce(
   let health = checkHealth(scope, client.thresholds);
   await escalateIfNeeded(scope, health, notifier);
 
-  const summary: RunSummary = { ranked: 0, surfaced: 0, skipped: 0, needsHuman: 0, failed: 0, heldBack: 0, health };
+  const summary: RunSummary = { ranked: 0, surfaced: 0, skipped: 0, needsHuman: 0, failed: 0, heldBack: 0, errors: [], health };
 
   for (const post of scope.listUnrankedPosts(opts.limit ?? 20)) {
     const outcome = await rankPost(llm, client, brief, post);
     scope.logLlmCall({ purpose: 'rank', model: llm.name, ok: !!outcome.result, latencyMs: outcome.latencyMs });
     if (!outcome.result) {
       summary.failed++;
+      summary.errors.push(`${post.id}: ${outcome.error ?? 'unknown error'}`);
       continue;
     }
     summary.ranked++;

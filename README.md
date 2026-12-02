@@ -62,7 +62,40 @@ reasons. A person resolves it.
 
 ## Results
 
-RESULTS_PLACEHOLDER
+First real run: Lumen Robotics, 30 eval cases, `opencode/deepseek-v4.1-flash-free` (a free model run
+through OpenCode), prompt `rank-v1`:
+
+| Precision | Recall | F1 | Escalation recall | Over-escalation | Parse failures | Mean latency |
+|---|---|---|---|---|---|---|
+| 93% | 88% | 0.90 | 3 of 4 | 0% | 0% | 23 s |
+
+```
+confusion (rows expected, cols got)   surface  skip  needs_human
+  surface                                  14     2            0
+  skip                                      1     9            0
+  needs_human                               0     1            3
+```
+
+The one risky post it missed was skipped, not drafted: the safe way to be wrong. The full matrix
+(both clients, two models) needs a model provider that isn't rate-limited; the free tier throttled
+partway through. `signal eval` reruns it in one command.
+
+### What building it taught me
+
+Most of the useful lessons came from the system watching itself, not from the happy path.
+
+1. **The health monitor caught a real outage.** My first OpenCode integration hung on every call: the CLI
+   waits for stdin to close, and a spawned child's stdin stays open. Five calls timed out, the monitor marked
+   the client `failing`, and new recommendations were held. That is the behaviour I wanted, triggered by a
+   bug I didn't know I had.
+2. **An eval can lie by omission.** A run where every case timed out reported "0% parse failures" and
+   F1 0, which looks like a terrible model rather than a broken pipe. Runs now report an error rate
+   separately, warn when more than 20% of cases errored, and the regression gate fails on rising errors.
+3. **Live data broke the escalation rule.** On real Hacker News posts, an irrelevant security thread scored
+   0.03 but was tagged `crisis`, so it went to a reviewer. On a real feed that would bury reviewers in noise.
+   Risk tags now escalate only above a per-client relevance floor (`riskFloor`). To make changes like this
+   cheap to judge, eval runs store each case's raw score, confidence and risk tags, and
+   `signal eval replay` re-applies the current policy to a stored run with no model calls.
 
 ## Run it
 
@@ -99,7 +132,7 @@ Cards have Approve, Edit (modal) and Reject (modal with a reason). Both surfaces
 `decide()`, so a decision in Slack and one on the web page produce the same eval case.
 
 ```bash
-npm test          # 30 tests, no network
+npm test          # 32 tests, no network
 npm run typecheck
 ```
 
@@ -119,7 +152,16 @@ src/llm/                             Anthropic, OpenCode, OpenAI-compatible and 
 
 ## What I'd do next
 
-NEXT_PLACEHOLDER
+- **Draft-quality evals.** Edited drafts are already stored as gold drafts. Next is an LLM judge
+  that compares new drafts with them on voice, specificity and claim safety, with its agreement with
+  reviewers measured before anyone trusts it.
+- **Tell good rejections apart from bad ones in the monitor.** A reviewer rejecting a post the agent rightly
+  escalated (risky topic) currently counts against health. It shouldn't.
+- **Prompt and source hill-climbing per client**, with a held-out split so the eval set doesn't get overfit
+  as it grows.
+- **Production isolation**: Postgres with row-level security keyed on client, so isolation holds even if
+  application code is wrong, not only because `scope()` is the only door.
+- **An X source adapter** behind the same `Post` shape, plus dedupe across sources.
 
 The demo clients, Lumen Robotics and Fernleaf, are fictional. Their posts are written to cover the hard
 cases: right topic but wrong audience, risky news, stale threads, and posts that mention the brand directly.

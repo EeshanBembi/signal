@@ -54,6 +54,7 @@ program.command('run').requiredOption('-c, --client <id>').option('-n, --limit <
     if (o.slack) notifier = startSlack(app).notifier;
     const s = await runOnce(scope, config, makeLlm(app.env), { limit: Number(o.limit), notifier });
     console.log(`${config.name}: ranked ${s.ranked}, surfaced ${s.surfaced}, needs a person ${s.needsHuman}, skipped ${s.skipped}, failed ${s.failed}`);
+    for (const err of s.errors.slice(0, 3)) console.log(`  failed ${err.slice(0, 200)}`);
     if (s.health.status !== 'healthy') console.log(`Health ${s.health.status}: ${s.health.reasons.join('; ')}. Held back ${s.heldBack}.`);
   });
 

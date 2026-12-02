@@ -33,3 +33,13 @@ describe('model JSON handling', () => {
     expect(() => parseOpencodeEvents('{"type":"error","error":{"data":{"message":"key expired"}}}')).toThrow('key expired');
   });
 });
+
+describe('retries', () => {
+  it('retries transient failures and then succeeds', async () => {
+    const { RetryingLlm } = await import('../src/llm/retry.js');
+    let n = 0;
+    const flaky = { name: 'f', complete: async () => { if (n++ < 2) throw new Error('timeout'); return 'ok'; } };
+    expect(await new RetryingLlm(flaky, 2, 1).complete('p')).toBe('ok');
+    expect(n).toBe(3);
+  });
+});
