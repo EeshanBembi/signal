@@ -1,14 +1,16 @@
 import type { BriefChunk, Claim } from '../types.js';
 
-const NUMBER = /(\$?)(\d[\d,]*(?:\.\d+)?)(\s?%|\s?(?:kg|mm|cm|ms|days?|weeks?|minutes?|hours?|months?|years?|people|per)\b)?/gi;
+const NUMBER = /(?<![A-Za-z]-?)(\$?)(\d[\d,]*(?:\.\d+)?)(\s?%|\s?(?:kg|mm|cm|ms|days?|weeks?|minutes?|hours?|months?|years?|people|per)\b)?/gi;
 
 /**
  * Figures that make a factual claim: money, percentages, decimals, numbers with units, or
- * numbers of two or more digits. Bare single digits ("ROS 2", "1 idea") are ignored.
+ * numbers of two or more digits. Bare single digits ("ROS 2", "1 idea") and names like "1099-NEC" or
+ * "W-2" are ignored.
  */
 export function figures(text: string): string[] {
   const out: string[] = [];
   for (const m of text.matchAll(NUMBER)) {
+    if (/^-[A-Za-z]/.test(text.slice((m.index ?? 0) + m[0].length))) continue;
     const [, dollar, num = '', suffix = ''] = m;
     const digits = num.replace(/,/g, '');
     const percent = suffix.trim() === '%';

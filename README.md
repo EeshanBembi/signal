@@ -23,11 +23,11 @@ version end to end and let the evals tell me where it was weak.
 
 ## What's interesting in the code
 
-**The model scores; code decides.** The ranker returns a score, a confidence, reasons, risk tags and the
-brief sections it relied on. A plain function turns that into `surface`, `skip` or `needs_human`
+**The model scores; code decides.** The ranker returns a relevance, a score, a confidence, reasons, risk
+tags and the brief sections it relied on. A plain function turns that into `surface`, `skip` or `needs_human`
 ([`src/agent/policy.ts`](src/agent/policy.ts)). The rule is unit tested, tuned per client in `client.json`,
-and changes without re-running the model. Legal, crisis, competitor and safety risks always go to a
-person, whatever the score.
+and changes without re-running the model. Legal, crisis, competitor and safety risks go to a person
+whenever the post is in the brand's field, however low the reply score.
 
 **Feedback becomes evals with a meaning, not just a label** ([`src/feedback/record.ts`](src/feedback/record.ts)).
 A rejection says something different depending on why:
@@ -62,40 +62,62 @@ reasons. A person resolves it.
 
 ## Results
 
-First real run: Lumen Robotics, 30 eval cases, `opencode/deepseek-v4.1-flash-free` (a free model run
-through OpenCode), prompt `rank-v1`:
+30 eval cases per client, built from reviewer decisions. Models run through OpenCode Go.
 
-| Precision | Recall | F1 | Escalation recall | Over-escalation | Parse failures | Mean latency |
-|---|---|---|---|---|---|---|
-| 93% | 88% | 0.90 | 3 of 4 | 0% | 0% | 23 s |
+![Eval runs for Fernleaf](docs/evals.jpg)
 
-```
-confusion (rows expected, cols got)   surface  skip  needs_human
-  surface                                  14     2            0
-  skip                                      1     9            0
-  needs_human                               0     1            3
-```
+| Client | Model | Prompt | Precision | Recall | F1 | Escalation recall | Over-escalation |
+|---|---|---|---|---|---|---|---|
+| Lumen | Kimi K3.1 Pro | rank-v1 | 94% | 100% | 0.97 | **0%** | 0% |
+| Lumen | Kimi K3.1 Pro | rank-v2 + policy | 100% | 100% | **1.00** | **75%** | 4% |
+| Lumen | GLM 5.3 | rank-v1 | 100% | 100% | 1.00 | **0%** | 0% |
+| Lumen | GLM 5.3 | rank-v2 + policy | 100% | 94% | 0.97 | **75%** | 0% |
+| Fernleaf | Kimi K3.1 Pro | rank-v1 | 94% | 94% | 0.94 | **0%** | 4% |
+| Fernleaf | Kimi K3.1 Pro | rank-v2 + policy | 94% | 94% | 0.94 | **100%** | 7% |
+| Fernleaf | GLM 5.3 | rank-v1 | 100% | 94% | 0.97 | **0%** | 7% |
+| Fernleaf | GLM 5.3 | rank-v2 + policy | 100% | 94% | 0.97 | **100%** | 11% |
 
-The one risky post it missed was skipped, not drafted: the safe way to be wrong. The full matrix
-(both clients, two models) needs a model provider that isn't rate-limited; the free tier throttled
-partway through. `signal eval` reruns it in one command.
+No parse failures and no errors in any run. Kimi averaged 16–21 s per post, GLM 33–47 s.
 
-### What building it taught me
+**Reading it:** both models are good at "is this worth replying to". v1 looked excellent on F1 and was
+quietly failing at the part that matters most: not one risky post reached a person. F1 alone would
+have shipped it.
 
-Most of the useful lessons came from the system watching itself, not from the happy path.
+### What the evals taught me
 
-1. **The health monitor caught a real outage.** My first OpenCode integration hung on every call: the CLI
-   waits for stdin to close, and a spawned child's stdin stays open. Five calls timed out, the monitor marked
-   the client `failing`, and new recommendations were held. That is the behaviour I wanted, triggered by a
-   bug I didn't know I had.
-2. **An eval can lie by omission.** A run where every case timed out reported "0% parse failures" and
-   F1 0, which looks like a terrible model rather than a broken pipe. Runs now report an error rate
-   separately, warn when more than 20% of cases errored, and the regression gate fails on rising errors.
-3. **Live data broke the escalation rule.** On real Hacker News posts, an irrelevant security thread scored
-   0.03 but was tagged `crisis`, so it went to a reviewer. On a real feed that would bury reviewers in noise.
-   Risk tags now escalate only above a per-client relevance floor (`riskFloor`). To make changes like this
-   cheap to judge, eval runs store each case's raw score, confidence and risk tags, and
-   `signal eval replay` re-applies the current policy to a stored run with no model calls.
+1. **"Avoid" is not "irrelevant".** Both models gave a robot-arm injury, a gripper patent lawsuit and an
+   attack on a competitor a score of 0, because the brief lists those topics under "avoid". My risk rule
+   only escalated risky posts that scored above a floor, so every one was silently skipped. The score was
+   answering two questions at once: *is this about our world?* and *should we reply?* `rank-v2` asks for
+   **relevance** separately, and the escalation rule now reads relevance. Escalation went from 0% to
+   75–100% with F1 unchanged to within one case.
+2. **Some fixes don't need the model.** Both models correctly tagged 2–3-week-old threads as `stale`, and
+   the rule ignored the tag. Eval runs store every case's raw relevance, score, confidence and risk tags,
+   so `signal eval replay` re-applied the new rule to the stored runs in milliseconds: 2 cases fixed, 0 broken.
+3. **The floor exists because of live data.** On real Hacker News posts, an irrelevant security thread was
+   tagged `crisis` and sent to a reviewer. On a real feed that buries reviewers in noise, so risk tags
+   only escalate posts in the brand's own field (`riskFloor`, per client).
+4. **The health monitor caught a real outage.** My first OpenCode integration hung on every call: the CLI
+   waits for stdin to close, and a spawned child's stdin stays open. Calls timed out, the monitor marked the
+   client `failing`, and new recommendations were held.
+5. **An eval can lie by omission.** A run where every case timed out reported "0% parse failures" and F1 0,
+   which looks like a bad model rather than a broken pipe. Runs now report an error rate, warn above 20%,
+   and the regression gate fails on rising errors.
+
+### What's still wrong (the next eval targets)
+
+- A vendor going bankrupt is tagged `off_brand`, not `crisis`, so it is skipped instead of escalated (both models).
+- A wage garnishment question is tagged `legal` and escalated. In payroll that is routine work Fernleaf
+  should answer. The fix is per-client guidance on which legal topics are business as usual.
+- A fear-mongering post ("the IRS will destroy your business…") is on topic but against Fernleaf's voice
+  rules. Kimi surfaced it; GLM escalated it; the reviewer skipped it.
+
+## Review
+
+![Review card with ranked post, reasons, cited brief sections and three drafts](docs/review.jpg)
+
+Each card shows why the post was surfaced, which brief sections were used, and 2–3 drafts. A figure
+in a draft that the brief doesn't back is flagged. Approve, edit in place, or reject with a reason.
 
 ## Run it
 
@@ -120,7 +142,8 @@ Pick the model with `SIGNAL_LLM` and `SIGNAL_MODEL` (see [`.env.example`](.env.e
 Compare models or prompts, and use one run as a CI gate:
 
 ```bash
-./bin/signal eval -c lumen -m opencode/nemotron-3.5-lightning-free
+./bin/signal eval -c lumen -m opencode-go/glm-5.3
+./bin/signal eval replay -c lumen --run <run>           # re-apply the current rules, no model calls
 ./bin/signal eval list -c lumen
 ./bin/signal eval compare -c lumen --a <run> --b <run>   # metrics, plus the cases that flipped
 ./bin/signal eval -c lumen --baseline <run>             # exits 1 on regression
@@ -132,7 +155,7 @@ Cards have Approve, Edit (modal) and Reject (modal with a reason). Both surfaces
 `decide()`, so a decision in Slack and one on the web page produce the same eval case.
 
 ```bash
-npm test          # 32 tests, no network
+npm test          # 33 tests, no network
 npm run typecheck
 ```
 

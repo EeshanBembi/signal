@@ -21,7 +21,7 @@ function makeProvider(env: Pick<Env, 'llm' | 'model' | 'openaiBaseUrl' | 'openai
       if (!env.openaiBaseUrl || !env.openaiApiKey) throw new Error('SIGNAL_LLM=openai needs OPENAI_BASE_URL and OPENAI_API_KEY');
       return new OpenAiCompatLlm(env.model, env.openaiBaseUrl, env.openaiApiKey);
     case 'fake':
-      return new FakeLlm(() => '{"score":0,"confidence":1,"reasons":[],"risks":[],"citedChunkIds":[]}');
+      return new FakeLlm(() => '{"score":0,"relevance":0,"confidence":1,"reasons":[],"risks":[],"citedChunkIds":[]}');
   }
 }
 

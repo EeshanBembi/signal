@@ -11,7 +11,7 @@ import type { CaseResult } from '../src/types.js';
 import { client, memDb, post, rank, scope } from './helpers.js';
 
 const rankJson = (score: number, confidence = 0.9, risks: string[] = []) =>
-  JSON.stringify({ score, confidence, reasons: ['r'], risks, citedChunkIds: [] });
+  JSON.stringify({ score, relevance: score, confidence, reasons: ['r'], risks, citedChunkIds: [] });
 const anglesJson = JSON.stringify({ angles: [{ title: 't', draft: 'Payload is 3 kg.', claims: [{ text: '3 kg payload', sourceChunkId: 'facts-we-can-state' }] }] });
 
 describe('feedback becomes evals', () => {

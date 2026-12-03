@@ -22,6 +22,7 @@ export type RankDecision = 'surface' | 'skip' | 'needs_human';
 export interface RankResult {
   postId: string;
   score: number;
+  relevance?: number;
   confidence: number;
   reasons: string[];
   risks: string[];
@@ -101,6 +102,7 @@ export interface CaseResult {
   got: RankDecision | 'error';
   score: number | null;
   confidence: number | null;
+  relevance?: number | null;
   risks?: string[];
   latencyMs: number;
   parseFailed: boolean;

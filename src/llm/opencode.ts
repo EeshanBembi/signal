@@ -1,4 +1,4 @@
-import { spawn } from 'node:child_process';
+import { spawn, type ChildProcess } from 'node:child_process';
 import { mkdtempSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -24,6 +24,23 @@ export function parseOpencodeEvents(stdout: string): string {
   return text;
 }
 
+const children = new Set<ChildProcess>();
+let cleanupInstalled = false;
+
+/** Child CLIs outlive a killed parent unless we stop them; earlier runs left dozens behind. */
+function installCleanup(): void {
+  if (cleanupInstalled) return;
+  cleanupInstalled = true;
+  const killAll = () => children.forEach((c) => c.kill('SIGTERM'));
+  process.on('exit', killAll);
+  for (const sig of ['SIGINT', 'SIGTERM'] as const) {
+    process.once(sig, () => {
+      killAll();
+      process.exit(128 + (sig === 'SIGINT' ? 2 : 15));
+    });
+  }
+}
+
 /**
  * Runs a prompt through the OpenCode CLI, so any model the user has in OpenCode works
  * without a separate API key. The agent runs in an empty temp dir with no tools to use.
@@ -39,6 +56,8 @@ export class OpencodeLlm implements Llm {
       const child = spawn('opencode', ['run', '--pure', '-m', this.name, '--format', 'json', full], {
         cwd: this.cwd, stdio: ['ignore', 'pipe', 'pipe'],
       });
+      installCleanup();
+      children.add(child);
       let stdout = '';
       let stderr = '';
       child.stdout.on('data', (d: Buffer) => { stdout += d; });
@@ -47,6 +66,7 @@ export class OpencodeLlm implements Llm {
       child.on('error', (e) => { clearTimeout(timer); reject(e); });
       child.on('close', (code) => {
         clearTimeout(timer);
+        children.delete(child);
         try {
           const text = parseOpencodeEvents(stdout);
           if (text) return resolve(text);

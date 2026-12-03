@@ -18,7 +18,7 @@ export function layout(title: string, body: string): string {
   header { border-bottom:1px solid var(--line); padding:14px 24px; display:flex; gap:20px; align-items:baseline; }
   header b { font-size:17px; letter-spacing:-0.01em; }
   header a { color:var(--muted); text-decoration:none; } header a:hover { color:var(--ink); }
-  main { max-width:880px; margin:0 auto; padding:24px; }
+  main { max-width:960px; margin:0 auto; padding:24px; }
   h1 { font-size:22px; margin:0 0 4px; letter-spacing:-0.02em; } h2 { font-size:16px; margin:28px 0 10px; }
   .muted { color:var(--muted); } .small { font-size:13px; }
   .card { background:var(--card); border:1px solid var(--line); border-radius:10px; padding:16px 18px; margin:12px 0; }
@@ -35,7 +35,7 @@ export function layout(title: string, body: string): string {
     background:var(--card); color:var(--ink); cursor:pointer; }
   button.primary { background:var(--accent); border-color:var(--accent); color:#fff; }
   table { border-collapse:collapse; width:100%; font-size:14px; } td, th { text-align:left; padding:6px 8px; border-bottom:1px solid var(--line); }
-  th { color:var(--muted); font-weight:500; } td.num, th.num { text-align:right; font-variant-numeric:tabular-nums; }
+  th { color:var(--muted); font-weight:500; } .nowrap { white-space:nowrap; } td.num, th.num { text-align:right; font-variant-numeric:tabular-nums; }
   .banner { border:1px solid var(--warn); color:var(--warn); border-radius:10px; padding:12px 16px; margin:12px 0; }
   details summary { cursor:pointer; color:var(--muted); font-size:13px; }
 </style></head><body>

@@ -38,7 +38,7 @@ export async function runEval(
     const result: CaseResult = {
       caseId: c.id, postId: c.postId, expected: c.expected,
       got: outcome.result?.decision ?? 'error',
-      score: outcome.result?.score ?? null, confidence: outcome.result?.confidence ?? null, risks: outcome.result?.risks ?? [],
+      score: outcome.result?.score ?? null, confidence: outcome.result?.confidence ?? null, risks: outcome.result?.risks ?? [], relevance: outcome.result?.relevance ?? null,
       latencyMs: Math.round(performance.now() - started), parseFailed: outcome.parseFailed,
     };
     opts.onCase?.(result);
@@ -55,7 +55,7 @@ export async function runEval(
 export function replayPolicy(scope: ClientScope, client: ClientConfig, base: EvalRun): EvalRun {
   const results = base.results.map((r): CaseResult => {
     if (r.got === 'error' || r.score === null || r.confidence === null || !r.risks) return r;
-    return { ...r, got: decide({ score: r.score, confidence: r.confidence, risks: r.risks }, client.thresholds) };
+    return { ...r, got: decide({ score: r.score, relevance: r.relevance ?? undefined, confidence: r.confidence, risks: r.risks }, client.thresholds) };
   });
   return scope.saveEvalRun({ model: base.model, promptVersion: `${base.promptVersion}+policy-replay`, metrics: computeMetrics(results), results });
 }
