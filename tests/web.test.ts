@@ -34,3 +34,12 @@ describe('web review', () => {
     expect(s.listEvalCases()[0]).toMatchObject({ expected: 'surface', goldDraft: 'We see this too, mostly on polybags.' });
   });
 });
+
+describe('client script', () => {
+  it('parses', async () => {
+    const { layout } = await import('../src/review/html.js');
+    const html = layout({ title: 't', clients: [], body: '' });
+    const js = html.split('<script>')[1]!.split('</script>')[0]!;
+    expect(() => new Function(js)).not.toThrow();
+  });
+});

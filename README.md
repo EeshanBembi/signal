@@ -7,6 +7,8 @@ decides when the agent has to stop and ask a person.
 
 It never posts anything and never logs in to a social account. A human approves and posts.
 
+![Review queue: ranked posts on the left; why each was surfaced, relevance and confidence, and drafts on the right](docs/review.jpg)
+
 ```
 ingest ─▶ rank ─▶ draft ─▶ review (Slack / web) ─▶ decision ─▶ eval case
    ▲                                   │                         │
@@ -114,10 +116,18 @@ have shipped it.
 
 ## Review
 
-![Review card with ranked post, reasons, cited brief sections and three drafts](docs/review.jpg)
+A two-pane queue built for speed. On the left, posts sorted by the agent, each with a relevance bar. On the
+right: why it was surfaced, which brief sections were used, relevance / reply value / confidence, and
+2–3 drafts on tabs. A figure in a draft that the brief doesn't back is flagged.
 
-Each card shows why the post was surfaced, which brief sections were used, and 2–3 drafts. A figure
-in a draft that the brief doesn't back is flagged. Approve, edit in place, or reject with a reason.
+- Keyboard first: `J`/`K` to move, `1`–`3` to pick a draft, `A` to approve, `R` to reject with a reason.
+- Edit a draft in place and approve it: the edit is stored as a gold draft for future evals.
+- After approving, a toast offers **Copy reply** and **Open thread**. Signal never posts.
+- If the agent pauses itself, a banner explains why and a person resolves it.
+
+![Overview with the pipeline and each client's health](docs/overview.jpg)
+
+![Review queue in dark mode](docs/review-dark.jpg)
 
 ## Run it
 
@@ -155,7 +165,7 @@ Cards have Approve, Edit (modal) and Reject (modal with a reason). Both surfaces
 `decide()`, so a decision in Slack and one on the web page produce the same eval case.
 
 ```bash
-npm test          # 33 tests, no network
+npm test          # 34 tests, no network
 npm run typecheck
 ```
 
