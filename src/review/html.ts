@@ -19,11 +19,25 @@ export interface NavClient {
   pending: number;
 }
 
+export type Tab = 'queue' | 'feed' | 'insights' | 'evals' | 'settings';
+
+export interface LiveBadge {
+  enabled: boolean;
+  everyMinutes: number;
+  running: boolean;
+  model: string;
+}
+
 export interface Page {
   title: string;
   clients: NavClient[];
   activeClient?: string;
-  activeTab?: 'queue' | 'evals';
+  activeTab?: Tab;
+  /** Which top-level nav item is active when no client is. */
+  nav?: 'overview' | 'sources' | 'new';
+  /** One plain sentence saying what this page is for. */
+  help?: string;
+  live?: LiveBadge;
   body: string;
   wide?: boolean;
 }
@@ -37,11 +51,18 @@ function sidebar(p: Page): string {
       <span class="nav-name">${esc(c.name)}</span>
       ${c.pending ? `<span class="count">${c.pending}</span>` : ''}
     </a>`).join('');
+  const top = (key: Page['nav'], href: string, ico: string, name: string) =>
+    `<a class="nav-client ${!p.activeClient && (p.nav ?? 'overview') === key ? 'on' : ''}" href="${href}"><span class="nav-ico">${ico}</span><span class="nav-name">${name}</span></a>`;
+  const live = p.live ? `<div class="live ${p.live.enabled ? 'on' : ''}" title="Model: ${esc(p.live.model)}">
+      <span class="pulse"></span><span>${p.live.running ? 'Working…' : p.live.enabled ? `Live · every ${p.live.everyMinutes} min` : 'Autopilot off'}</span></div>` : '';
   return `<aside class="side">
     <a class="brand" href="/">${MARK}<span>Signal</span></a>
-    <a class="nav-client ${p.activeClient ? '' : 'on'}" href="/"><span class="nav-ico">◎</span><span class="nav-name">Overview</span></a>
-    <div class="side-label" style="margin-top:10px">Clients</div>
+    ${live}
+    ${top('overview', '/', '◎', 'Overview')}
+    ${top('sources', '/sources', '⇣', 'Sources')}
+    <div class="side-label" style="margin-top:10px">Brands</div>
     <nav>${clients}</nav>
+    ${top('new', '/new', '+', 'Add a brand')}
     <div class="side-foot">
       <div class="kbd-row"><kbd>J</kbd><kbd>K</kbd> move</div>
       <div class="kbd-row"><kbd>A</kbd> approve <kbd>R</kbd> reject</div>
@@ -52,10 +73,13 @@ function sidebar(p: Page): string {
 }
 
 export function layout(p: Page): string {
+  const tab = (key: Tab, path: string, name: string) =>
+    `<a class="${p.activeTab === key ? 'on' : ''}" href="/c/${esc(p.activeClient)}${path}">${name}</a>`;
   const tabs = p.activeClient ? `<div class="tabs">
-      <a class="${p.activeTab === 'queue' ? 'on' : ''}" href="/c/${esc(p.activeClient)}">Queue</a>
-      <a class="${p.activeTab === 'evals' ? 'on' : ''}" href="/c/${esc(p.activeClient)}/evals">Evals</a>
+      ${tab('queue', '', 'Review queue')}${tab('feed', '/feed', 'Live feed')}${tab('insights', '/insights', 'Insights')}
+      ${tab('evals', '/evals', 'Evals')}${tab('settings', '/settings', 'Settings')}
     </div>` : '';
+  const help = p.help ? `<div class="pagehelp"><span class="i">i</span><span>${p.help}</span></div>` : '';
   return `<!doctype html><html lang="en"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>${esc(p.title)} · Signal</title>
@@ -63,7 +87,7 @@ export function layout(p: Page): string {
 <style>${CSS}</style></head><body>
 <div class="shell">${sidebar(p)}
 <main class="${p.wide ? 'wide' : ''}">
-  ${tabs}
+  <div class="topbar">${tabs}${help}</div>
   ${p.body}
 </main></div>
 <div id="toast-root"></div>
@@ -103,7 +127,6 @@ a{color:inherit;text-decoration:none} .muted{color:var(--muted)} .tiny{font-size
 kbd{font:11px/1 ui-monospace,Menlo,monospace;padding:3px 6px;border-radius:6px;border:1px solid var(--line);border-bottom-width:2px;background:var(--panel);color:var(--ink2)}
 main{padding:22px 32px 60px;min-width:0} main.wide{padding:0}
 .tabs{display:flex;gap:4px;padding:4px;background:var(--panel);border:1px solid var(--line);border-radius:12px;width:max-content;margin-bottom:18px}
-main.wide .tabs{margin:18px 24px 0}
 .tabs a{padding:6px 14px;border-radius:9px;color:var(--muted);font-weight:500} .tabs a.on{background:var(--ink);color:var(--panel)}
 h1{font-size:26px;letter-spacing:-.03em;margin:0;font-weight:650} h2{font-size:15px;margin:0 0 12px;font-weight:600;letter-spacing:-.01em}
 .hero{background:var(--grad);border:1px solid var(--line);border-radius:20px;padding:26px 28px;margin-bottom:18px;position:relative;overflow:hidden}
@@ -188,6 +211,60 @@ th{color:var(--muted);font-weight:500;font-size:12.5px} td.num,th.num{text-align
 #toast-root{position:fixed;top:18px;right:18px;z-index:10;display:grid;gap:8px}
 .toast{min-width:320px;max-width:420px;padding:14px 16px;border-radius:14px;background:var(--ink);color:var(--panel);box-shadow:0 20px 40px -12px rgba(0,0,0,.35);animation:fade .25s ease both}
 .toast .acts{display:flex;gap:8px;margin-top:10px} .toast .btn{background:transparent;color:inherit;border-color:color-mix(in srgb,var(--panel) 30%,transparent);padding:6px 12px;font-size:12.5px}
+/* product shell additions */
+.topbar{display:flex;align-items:center;gap:14px;flex-wrap:wrap;margin-bottom:18px} .topbar:empty{display:none}
+main.wide .topbar{margin:18px 24px 0} .topbar .tabs{margin:0}
+.pagehelp{display:flex;gap:9px;align-items:flex-start;color:var(--muted);font-size:13px;max-width:680px;line-height:1.45}
+.pagehelp .i{flex:none;width:18px;height:18px;border-radius:99px;display:grid;place-items:center;font:700 11px/1 Georgia,serif;font-style:italic;color:var(--brand);background:var(--chip);margin-top:1px}
+.live{display:flex;align-items:center;gap:8px;font-size:12px;font-weight:550;color:var(--muted);padding:7px 10px;margin:-4px 0 6px;border-radius:10px;background:var(--bg)}
+.live .pulse{width:8px;height:8px;border-radius:99px;background:var(--muted)}
+.live.on{color:var(--ok)} .live.on .pulse{background:var(--ok);animation:pulse 1.8s ease-out infinite}
+@keyframes pulse{0%{box-shadow:0 0 0 0 color-mix(in srgb,var(--ok) 55%,transparent)}100%{box-shadow:0 0 0 9px transparent}}
+.spin{width:14px;height:14px;border-radius:99px;border:2px solid color-mix(in srgb,currentColor 25%,transparent);border-top-color:currentColor;animation:rot .8s linear infinite;display:inline-block}
+@keyframes rot{to{transform:rotate(360deg)}}
+.src{display:inline-flex;align-items:center;gap:6px;font-size:12px;font-weight:600;padding:2px 8px;border-radius:7px;background:var(--chip);color:var(--ink2)}
+.src.x{background:var(--ink);color:var(--panel)} .src.hn{background:#ff660018;color:#e05a00} .src.mastodon{background:#6364ff18;color:#5a5bd8}
+.src.lemmy{background:#00bc8c18;color:#0a9a74} .src.fixture{background:var(--chip);color:var(--muted)}
+.st{font-size:12px;font-weight:550;white-space:nowrap} .st.queued{color:var(--muted)} .st.skipped{color:var(--muted)} .st.review{color:var(--brand)}
+.st.approved{color:var(--ok)} .st.rejected{color:var(--bad)} .st.held{color:var(--warn)}
+.feed td{vertical-align:top} .feed .txt{max-width:560px;color:var(--ink2)} .feed .txt a:hover{text-decoration:underline}
+.filters{display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin-bottom:12px}
+.filters a{font-size:12.5px;font-weight:550;padding:5px 11px;border-radius:99px;border:1px solid var(--line);background:var(--panel);color:var(--muted)}
+.filters a.on{background:var(--ink);color:var(--panel);border-color:var(--ink)}
+.toolbar{display:flex;align-items:center;gap:12px;margin-bottom:14px;flex-wrap:wrap} .toolbar .spacer{flex:1}
+.hbars{display:grid;gap:10px} .hbar{display:grid;grid-template-columns:150px 1fr 44px;gap:10px;align-items:center;font-size:13px}
+.hbar .track{height:10px;border-radius:99px;background:var(--line2);overflow:hidden} .hbar .track i{display:block;height:100%;border-radius:99px;background:linear-gradient(90deg,var(--brand),var(--brand2))}
+.hbar .v{text-align:right;font-variant-numeric:tabular-nums;font-weight:600}
+.cols{display:flex;align-items:flex-end;gap:6px;height:150px;padding-top:10px}
+.cols .c{flex:1;display:flex;flex-direction:column;align-items:center;gap:6px;height:100%;justify-content:flex-end;min-width:0}
+.cols .c i{display:block;width:100%;max-width:34px;border-radius:7px 7px 3px 3px;background:linear-gradient(var(--brand2),var(--brand));min-height:3px}
+.cols .c span{font-size:10.5px;color:var(--muted);white-space:nowrap}
+.panel{padding:18px 20px} .panel h2{display:flex;align-items:center;gap:8px}
+.grid-2{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-bottom:14px} .grid-3{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;margin-bottom:14px}
+.funnel{display:grid;grid-template-columns:repeat(5,1fr);gap:8px}
+.funnel .f{padding:14px;border-radius:12px;background:var(--bg);position:relative} .funnel .f b{display:block;font-size:24px;letter-spacing:-.02em}
+.funnel .f span{font-size:12px;color:var(--muted)} .funnel .f em{font-style:normal;font-size:11.5px;color:var(--brand);font-weight:600}
+form.stack-form{display:grid;gap:18px;max-width:820px}
+.field{display:grid;gap:6px} .field label{font-weight:600;font-size:13.5px} .field .hint{font-size:12.5px;color:var(--muted)}
+.input,textarea.input{font:inherit;padding:10px 12px;border-radius:10px;border:1px solid var(--line);background:var(--panel);color:var(--ink);width:100%}
+.input:focus{outline:2px solid color-mix(in srgb,var(--brand) 45%,transparent);outline-offset:0}
+textarea.input{min-height:90px;resize:vertical} textarea.brief{min-height:420px;font:13px/1.55 ui-monospace,SFMono-Regular,Menlo,monospace}
+.checks{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:8px}
+.check{display:flex;gap:10px;align-items:flex-start;padding:12px;border-radius:12px;border:1px solid var(--line);background:var(--panel);cursor:pointer}
+.check input{margin-top:3px} .check b{display:block;font-size:13.5px} .check span{font-size:12px;color:var(--muted)}
+.check.blocked{opacity:.65}
+.nums{display:grid;grid-template-columns:repeat(4,1fr);gap:10px}
+.notice{padding:12px 16px;border-radius:12px;margin-bottom:14px;font-size:13.5px;background:color-mix(in srgb,var(--ok) 10%,var(--panel));border:1px solid color-mix(in srgb,var(--ok) 30%,var(--line))}
+.notice.err{background:color-mix(in srgb,var(--bad) 8%,var(--panel));border-color:color-mix(in srgb,var(--bad) 30%,var(--line))}
+.how{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;margin-bottom:18px}
+.how .card{padding:16px 18px} .how .num{font-size:12px;font-weight:700;color:var(--brand);letter-spacing:.04em} .how h3{margin:6px 0 4px;font-size:15px} .how p{margin:0;font-size:13px;color:var(--muted)}
+.add-card{display:grid;place-items:center;text-align:center;border-style:dashed;color:var(--muted);min-height:170px;box-shadow:none}
+.add-card:hover{color:var(--ink);border-color:var(--brand)} .add-card .plus{font-size:28px;line-height:1;color:var(--brand)}
+.activity li{display:flex;gap:10px;align-items:baseline;padding:9px 0;border-bottom:1px solid var(--line2);font-size:13px} .activity li:last-child{border-bottom:0}
+.activity{list-style:none;margin:0;padding:0} .activity .when{margin-left:auto;color:var(--muted);font-size:12px;white-space:nowrap}
+.srcs{display:grid;gap:12px} .srcrow{display:flex;gap:16px;align-items:center;padding:16px 18px}
+.srcrow .meta{flex:1} .srcrow h3{margin:0 0 2px;font-size:15px}
+@media (max-width:1100px){.how,.grid-2,.grid-3,.funnel,.nums{grid-template-columns:1fr 1fr}}
 @media (max-width:1100px){.queue{grid-template-columns:1fr}.list{max-height:40vh}.grid2{grid-template-columns:1fr}.kpis{grid-template-columns:repeat(2,1fr)}}
 `;
 
@@ -251,6 +328,19 @@ const JS = `
       a.href = url; a.textContent = 'Open thread ↗'; acts.appendChild(a);
     }
   }
+  const watch = $('[data-watch]');
+  if (watch) {
+    const url = watch.dataset.watch;
+    const poll = async () => {
+      try {
+        const s = await (await fetch(url)).json();
+        if (!s.running) { location.reload(); return; }
+      } catch (e) {}
+      setTimeout(poll, 2500);
+    };
+    setTimeout(poll, 2500);
+  }
+
   const rej = $('#just-rejected');
   if (rej) { const t = toast('<b>Rejected.</b> Logged as an eval case: <span></span>', 4000); t.querySelector('span').textContent = rej.dataset.reason; }
 })();

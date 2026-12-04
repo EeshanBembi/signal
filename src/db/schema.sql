@@ -84,3 +84,21 @@ CREATE TABLE IF NOT EXISTS escalations (
   created_at TEXT NOT NULL,
   resolved_at TEXT
 );
+
+-- One row per ingest-and-rank cycle, manual or on autopilot.
+CREATE TABLE IF NOT EXISTS pipeline_runs (
+  id TEXT PRIMARY KEY,
+  client_id TEXT NOT NULL,
+  trigger TEXT NOT NULL,
+  started_at TEXT NOT NULL,
+  finished_at TEXT,
+  sources_json TEXT NOT NULL DEFAULT '[]',
+  added INTEGER NOT NULL DEFAULT 0,
+  ranked INTEGER NOT NULL DEFAULT 0,
+  surfaced INTEGER NOT NULL DEFAULT 0,
+  needs_human INTEGER NOT NULL DEFAULT 0,
+  skipped INTEGER NOT NULL DEFAULT 0,
+  failed INTEGER NOT NULL DEFAULT 0,
+  errors_json TEXT NOT NULL DEFAULT '[]'
+);
+CREATE INDEX IF NOT EXISTS runs_by_client ON pipeline_runs (client_id, started_at);

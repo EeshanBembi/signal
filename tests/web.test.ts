@@ -7,7 +7,7 @@ function makeApp(): App {
   const db = memDb();
   const cfg = client();
   return {
-    env: { dbPath: ':memory:', llm: 'fake', model: 'fake', port: 0 }, db,
+    env: { dbPath: ':memory:', llm: 'fake', model: 'fake', port: 0, autopilotMinutes: 0 }, db,
     clients: new Map([[cfg.id, cfg]]),
     client: (id) => ({ config: cfg, scope: scope(db, id) }),
   };

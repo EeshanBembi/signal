@@ -129,6 +129,26 @@ right: why it was surfaced, which brief sections were used, relevance / reply va
 
 ![Review queue in dark mode](docs/review-dark.jpg)
 
+## Live mode
+
+`./bin/signal review --live` turns Signal into a running product: every 15 minutes (or when someone clicks
+**Find new posts now**) it pulls each brand's sources, keeps posts that mention a keyword and are in English,
+ranks up to 6 new ones, and drafts replies for the best.
+
+| Source | How | Needs |
+|---|---|---|
+| X | Official recent-search API, read-only | `X_BEARER_TOKEN` from developer.x.com |
+| Hacker News | Algolia search API | nothing |
+| Mastodon | Public hashtag timelines (mastodon.social) | nothing |
+| Lemmy | Public search (lemmy.world) | nothing |
+
+Signal never logs in to anyone's account, never scrapes, and never posts.
+
+The web app has, per brand: **Review queue**, **Live feed** (every post collected and where it ended up, with run
+history), **Insights** (funnel, posts per day and source, why reviewers rejected), **Evals** and **Settings**
+(keywords, sources, decision rules, and the brief itself). **Add a brand** creates a new brand with a starter
+brief and starts listening straight away. **Sources** shows what's connected.
+
 ## Run it
 
 Needs Node 22.
@@ -140,6 +160,8 @@ npm install
 ./bin/signal ingest -c lumen -s hn  # pull live Hacker News posts
 ./bin/signal run -c lumen           # rank and draft
 ./bin/signal review                 # http://localhost:4321
+./bin/signal review --live          # same, plus collect and rank new posts every 15 minutes
+./bin/signal cycle -c lumen         # one collect-and-rank pass from the command line
 ```
 
 Pick the model with `SIGNAL_LLM` and `SIGNAL_MODEL` (see [`.env.example`](.env.example)):
@@ -165,7 +187,7 @@ Cards have Approve, Edit (modal) and Reject (modal with a reason). Both surfaces
 `decide()`, so a decision in Slack and one on the web page produce the same eval case.
 
 ```bash
-npm test          # 34 tests, no network
+npm test          # 41 tests, no network
 npm run typecheck
 ```
 
@@ -194,7 +216,7 @@ src/llm/                             Anthropic, OpenCode, OpenAI-compatible and 
   as it grows.
 - **Production isolation**: Postgres with row-level security keyed on client, so isolation holds even if
   application code is wrong, not only because `scope()` is the only door.
-- **An X source adapter** behind the same `Post` shape, plus dedupe across sources.
+- **Dedupe across sources** and smarter source selection: measure which accounts and hashtags produce posts reviewers approve.
 
 The demo clients, Lumen Robotics and Fernleaf, are fictional. Their posts are written to cover the hard
 cases: right topic but wrong audience, risky news, stale threads, and posts that mention the brand directly.

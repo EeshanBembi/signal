@@ -1,14 +1,19 @@
 import { Hono } from 'hono';
 import { serve } from '@hono/node-server';
 import type { App } from '../app.js';
+import { Autopilot } from '../agent/autopilot.js';
+import { parseKeywords, saveClient, slugify, briefTemplate } from '../clients/store.js';
+import { SourceIdSchema, ThresholdsSchema, type ClientConfig } from '../config.js';
 import { compareRuns } from '../evals/compare.js';
+import { SOURCES } from '../ingest/index.js';
 import { checkHealth } from '../monitor/health.js';
-import { REJECT_REASONS, type EvalRun, type Recommendation, type RejectReason, type Verdict } from '../types.js';
+import { REJECT_REASONS, type EvalRun, type FeedStatus, type Recommendation, type RejectReason, type Verdict } from '../types.js';
 import { decide } from './actions.js';
-import { ago, esc, layout, pct, type NavClient } from './html.js';
-
-const label = (s: string) => s.replace(/_/g, ' ');
-const initials = (s: string) => s.split(/\s+/).map((w) => w[0]).join('').slice(0, 2).toUpperCase();
+import { ago, esc, layout, pct, type NavClient, type Page } from './html.js';
+import {
+  STATUS_TEXT, clientCard, columns, feedTable, hbars, initials, label, overviewActivity, runButton, runHistory,
+  settingsForm, srcBadge,
+} from './pages.js';
 
 function reviewable(app: App, clientId: string): Recommendation[] {
   const { scope } = app.client(clientId);
@@ -117,29 +122,27 @@ function runsChart(runs: EvalRun[]): string {
     ${grid}${bars}</svg>`;
 }
 
-export function webApp(app: App): Hono {
+export function webApp(app: App, autopilot?: Autopilot): Hono {
   const web = new Hono();
+  const live = () => {
+    const st = autopilot?.status();
+    return { enabled: st?.enabled ?? false, everyMinutes: st?.everyMinutes ?? 0, running: st?.running ?? false, model: `${app.env.llm} / ${app.env.model}` };
+  };
+  const page = (p: Omit<Page, 'clients' | 'live'>) => layout({ ...p, clients: navClients(app), live: live() });
+  const running = (id: string) => autopilot?.isRunning(id) ?? false;
+
+  web.onError((err, c) => {
+    const unknown = /Unknown client/.test(err.message);
+    return c.html(page({ title: unknown ? 'Not found' : 'Error', body: `<div class="hero"><h1>${unknown ? 'No such brand' : 'Something went wrong'}</h1>
+      <p>${esc(err.message)}</p></div><a class="btn" href="/">Back to overview</a>` }), unknown ? 404 : 500);
+  });
 
   web.get('/', (c) => {
-    const clients = navClients(app);
-    const cards = [...app.clients.values()].map((cfg) => {
-      const { scope } = app.client(cfg.id);
-      const h = checkHealth(scope, cfg.thresholds);
-      const latest = scope.listEvalRuns()[0];
-      return `<a class="card client-card" href="/c/${esc(cfg.id)}">
-        <div class="top"><span class="logo">${esc(initials(cfg.name))}</span><div><h3>${esc(cfg.name)}</h3>
-          <span class="muted tiny">${esc(cfg.keywords.slice(0, 3).join(' · '))}</span></div>
-          <span class="pill ${h.status}" style="margin-left:auto">${h.status}</span></div>
-        <div class="stats">
-          <div class="stat"><b>${reviewable(app, cfg.id).length}</b><span>to review</span></div>
-          <div class="stat"><b>${latest ? latest.metrics.f1.toFixed(2) : '—'}</b><span>latest F1</span></div>
-          <div class="stat"><b>${latest ? pct(latest.metrics.escalationRecall) : '—'}</b><span>escalation</span></div>
-        </div></a>`;
-    }).join('');
+    const cards = [...app.clients.values()].map((cfg) => clientCard(app, cfg, reviewable(app, cfg.id).length)).join('');
     const totals = { posts: 0, ranked: 0, review: 0, cases: 0 };
     for (const cfg of app.clients.values()) {
       const { scope } = app.client(cfg.id);
-      totals.posts += scope.listPosts().length;
+      totals.posts += scope.countPosts();
       const recs = scope.listRecommendations({ limit: 100000 }).filter((r) => r.rank.model !== 'seed');
       totals.ranked += recs.length;
       totals.review += recs.filter((r) => r.rank.decision !== 'skip').length;
@@ -147,17 +150,28 @@ export function webApp(app: App): Hono {
     }
     const step = (ico: string, n: number, t: string, d: string) =>
       `<div class="step"><div class="ico">${ico}</div><div class="n">${n}</div><div class="t">${t}</div><div class="d">${d}</div></div>`;
-    return c.html(layout({ title: 'Overview', clients, body: `
-      <div class="hero"><h1>Good conversations, ready for review.</h1>
-        <p>Signal finds public posts each brand should join, drafts replies in its voice, and turns every decision you make into an eval.</p></div>
-      <div class="card flow">
-        ${step('↓', totals.posts, 'Posts collected', 'Hacker News and demo feeds')}
-        ${step('◎', totals.ranked, 'Ranked by the agent', 'Against each brand’s own brief')}
-        ${step('✓', totals.review, 'Sent to a person', 'With drafts or an escalation')}
-        ${step('∑', totals.cases, 'Eval cases', 'Every decision becomes a test')}
+    const how = (n: string, t: string, d: string) => `<div class="card"><div class="num">${n}</div><h3>${t}</h3><p>${d}</p></div>`;
+    return c.html(page({ title: 'Overview', nav: 'overview', body: `
+      <div class="hero"><h1>Find the conversations worth joining.</h1>
+        <p>Signal listens to public posts for each brand, picks the few worth replying to, drafts replies from the brand’s own brief,
+        and asks a person to approve. Every approve and reject teaches it, and is measured.</p></div>
+      <div class="how">
+        ${how('1 · LISTEN', 'Collect posts', 'Pulls new posts from X, Hacker News, Mastodon and Lemmy that mention the brand’s keywords.')}
+        ${how('2 · JUDGE', 'Rank against the brief', 'An AI scores each post for relevance, reply value and risk. Plain code makes the final call.')}
+        ${how('3 · DRAFT', 'Suggest replies', 'Two or three replies in the brand’s voice. Figures the brief doesn’t back are flagged.')}
+        ${how('4 · LEARN', 'A person decides', 'Approve, edit or reject. Each decision becomes a test the AI is graded on next time.')}
       </div>
-      <h2 style="margin:22px 0 12px">Clients</h2>
-      <div class="cards">${cards}</div>` }));
+      <div class="card flow">
+        ${step('↓', totals.posts, 'Posts collected', 'Across every brand and source')}
+        ${step('◎', totals.ranked, 'Ranked by the agent', 'Scored against each brand’s brief')}
+        ${step('✓', totals.review, 'Sent to a person', 'With drafts, or flagged as risky')}
+        ${step('∑', totals.cases, 'Test cases', 'Reviewer decisions the AI is graded on')}
+      </div>
+      <div class="grid-2" style="grid-template-columns:1.6fr 1fr;align-items:start">
+        <div><h2 style="margin:4px 0 12px">Brands</h2>
+          <div class="cards">${cards}<a class="card add-card" href="/new"><div><div class="plus">+</div><b>Add a brand</b><div class="tiny">Name, keywords, sources. Live in a minute.</div></div></a></div></div>
+        <div><h2 style="margin:4px 0 12px">Recent activity</h2><div class="card panel">${overviewActivity(app)}</div></div>
+      </div>` }));
   });
 
   web.get('/c/:id', (c) => {
@@ -183,9 +197,11 @@ export function webApp(app: App): Hono {
         <section class="list"><div class="list-head"><b>${esc(config.name)}</b><span class="muted tiny">${recs.length} to review</span></div>
           ${list || ''}</section>
         <section class="detail">${selected ? detail(app, id, selected) : `<div class="empty"><div><div class="orb"></div>
-          <h1 style="font-size:22px">Inbox zero</h1><p class="muted">Nothing waiting. Run <span class="mono">signal run -c ${esc(id)}</span> to look for new conversations.</p></div></div>`}</section>
+          <h1 style="font-size:22px">Inbox zero</h1><p class="muted">Nothing waiting for ${esc(config.name)}. Signal checks for new posts${live().enabled ? ` every ${live().everyMinutes} minutes` : ' when you ask'}.</p>
+          ${runButton(id, running(id))}</div></div>`}</section>
       </div>${doneMarker}`;
-    return c.html(layout({ title: config.name, clients: navClients(app), activeClient: id, activeTab: 'queue', body, wide: true }));
+    return c.html(page({ title: config.name, activeClient: id, activeTab: 'queue', body, wide: true,
+      help: 'Posts the agent thinks this brand should reply to (green) or that are risky and need a human call (orange). Pick a draft, edit it if you like, then approve or reject.' }));
   });
 
   web.post('/c/:id/r/:rec', async (c) => {
@@ -213,6 +229,171 @@ export function webApp(app: App): Hono {
     scope.resolveEscalation(c.req.param('esc'));
     for (const r of scope.listRecommendations({ status: 'escalated' })) scope.updateRecommendationStatus(r.id, 'pending');
     return c.redirect(`/c/${id}`);
+  });
+
+  web.post('/c/:id/run', (c) => {
+    const id = c.req.param('id');
+    app.client(id);
+    autopilot?.trigger(id, 'manual');
+    return c.redirect(`/c/${id}/feed`);
+  });
+
+  web.get('/api/c/:id/status', (c) => {
+    const id = c.req.param('id');
+    const { scope } = app.client(id);
+    return c.json({ running: running(id), lastRun: scope.listPipelineRuns(1)[0] ?? null, toReview: reviewable(app, id).length });
+  });
+
+  web.get('/c/:id/feed', (c) => {
+    const id = c.req.param('id');
+    const { config, scope } = app.client(id);
+    const src = c.req.query('source') || undefined;
+    const status = (c.req.query('status') || undefined) as FeedStatus | undefined;
+    const items = scope.feed({ source: src, status, limit: 150 });
+    const qs = (k: string, v?: string) => {
+      const q = new URLSearchParams();
+      if (k !== 'source' && src) q.set('source', src);
+      if (k !== 'status' && status) q.set('status', status);
+      if (v) q.set(k, v);
+      return `/c/${esc(id)}/feed${q.size ? `?${q}` : ''}`;
+    };
+    const srcFilter = [['', 'All sources'], ...scope.stats().bySource.map((s) => [s.source, `${s.source === 'fixture' ? 'Demo' : SOURCES.find((x) => x.id === s.source)?.name ?? s.source} · ${s.n}`])]
+      .map(([v, t]) => `<a class="${(src ?? '') === v ? 'on' : ''}" href="${qs('source', v)}">${esc(t)}</a>`).join('');
+    const stFilter = [['', 'Any outcome'], ...Object.entries(STATUS_TEXT)]
+      .map(([v, t]) => `<a class="${(status ?? '') === v ? 'on' : ''}" href="${qs('status', v)}">${esc(t)}</a>`).join('');
+    const runs = scope.listPipelineRuns(6);
+    const body = `<div class="toolbar"><h1 style="font-size:22px">${esc(config.name)} · live feed</h1><span class="spacer"></span>
+        <span class="muted tiny">Listening on ${config.sources.map(srcBadge).join(' ')} for ${config.keywords.length} keywords</span>
+        ${runButton(id, running(id))}</div>
+      <div class="grid-2" style="grid-template-columns:2fr 1fr;align-items:start">
+        <div><div class="filters">${srcFilter}</div><div class="filters">${stFilter}</div>${feedTable(id, items)}</div>
+        <div class="card panel"><h2>Recent runs</h2>${runHistory(runs)}
+          ${runs[0]?.errors.length ? `<details style="margin-top:12px"><summary class="tiny muted">Problems in the last run (${runs[0].errors.length})</summary>
+            <ul class="tiny muted">${runs[0].errors.map((e) => `<li>${esc(e.slice(0, 220))}</li>`).join('')}</ul></details>` : ''}</div>
+      </div>`;
+    return c.html(page({ title: `${config.name} feed`, activeClient: id, activeTab: 'feed', body,
+      help: 'Everything Signal collected for this brand, newest first, and what happened to each post. Only posts that mention a keyword are kept; the agent ranks them and sends the best to the review queue.' }));
+  });
+
+  web.get('/c/:id/insights', (c) => {
+    const id = c.req.param('id');
+    const { config, scope } = app.client(id);
+    const st = scope.stats();
+    const count = (s: string) => st.byStatus.find((x) => x.status === s)?.n ?? 0;
+    const total = scope.countPosts();
+    const ranked = st.byStatus.reduce((n, x) => n + x.n, 0);
+    const toPerson = ranked - count('skipped');
+    const approved = count('approved') + count('edited');
+    const decided = approved + count('rejected');
+    const edits = st.byVerdict.filter((v) => v.verdict === 'edited').reduce((n, v) => n + v.n, 0);
+    const h = checkHealth(scope, config.thresholds);
+    const kpi = (t: string, v: string, d: string) => `<div class="card kpi"><div class="label">${t}</div><div class="value">${v}</div><div class="delta muted">${d}</div></div>`;
+    const f = (n: number, t: string, sub = '') => `<div class="f"><b>${n}</b><span>${t}</span>${sub ? `<div><em>${sub}</em></div>` : ''}</div>`;
+    const ratio = (a: number, b: number) => (b ? pct(a / b) : '—');
+    const body = `<div class="hero"><h1>${esc(config.name)} insights</h1><p>What the agent found, what reviewers did with it, and why they said no.</p></div>
+      <div class="kpis">
+        ${kpi('Posts collected', String(total), `${st.bySource.length} sources`)}
+        ${kpi('Sent to a person', ratio(toPerson, ranked), `${toPerson} of ${ranked} ranked`)}
+        ${kpi('Approval rate', ratio(approved, decided), decided ? `${approved} of ${decided} decided · ${edits} edited` : 'No decisions yet: approve or reject in the queue')}
+        ${kpi('Agent health', h.status, h.reasons[0] ?? `reject rate ${pct(h.rejectRate)} · confidence ${h.meanConfidence?.toFixed(2) ?? '—'}`)}
+      </div>
+      <div class="card panel" style="margin-bottom:14px"><h2>Funnel</h2><div class="funnel">
+        ${f(total, 'collected')}${f(ranked, 'ranked', ratio(ranked, total))}${f(toPerson, 'sent to a person', ratio(toPerson, ranked))}
+        ${f(decided, 'decided', ratio(decided, toPerson))}${f(approved, 'approved', ratio(approved, decided))}</div></div>
+      <div class="grid-3">
+        <div class="card panel"><h2>Posts per day</h2>${columns(st.byDay.map((d) => ({ label: d.day.slice(5), n: d.n })))}</div>
+        <div class="card panel"><h2>By source</h2>${hbars(st.bySource.map((s) => ({ label: s.source === 'fixture' ? 'Demo posts' : SOURCES.find((x) => x.id === s.source)?.name ?? s.source, n: s.n })))}</div>
+        <div class="card panel"><h2>Why reviewers rejected <span class="muted tiny" style="font-weight:400">all time</span></h2>${hbars(st.byReason.map((r) => ({ label: label(r.reason ?? 'other'), n: r.n })))}</div>
+      </div>`;
+    return c.html(page({ title: `${config.name} insights`, activeClient: id, activeTab: 'insights', body,
+      help: 'The funnel shows how many posts survive each step. Rejection reasons tell you what to fix: “off strategy” means the ranking is wrong, “wrong tone” means the drafts are.' }));
+  });
+
+  const readForm = async (c: { req: { parseBody: (o: { all: true }) => Promise<Record<string, unknown>> } }) => {
+    const f = await c.req.parseBody({ all: true });
+    const str = (k: string) => (typeof f[k] === 'string' ? (f[k] as string) : '');
+    const sources = ([] as unknown[]).concat(f.sources ?? []).map(String).filter((x) => SourceIdSchema.safeParse(x).success);
+    return { f, str, sources: sources as ClientConfig['sources'] };
+  };
+
+  web.get('/c/:id/settings', (c) => {
+    const id = c.req.param('id');
+    const { config } = app.client(id);
+    const note = c.req.query('saved') ? '<div class="notice">Saved. The next run uses these settings.</div>'
+      : c.req.query('created') ? '<div class="notice">Brand created and a first run started. Make the brief yours: add facts the team can quote, and topics to avoid.</div>' : '';
+    const err = c.req.query('error') ? `<div class="notice err">${esc(c.req.query('error'))}</div>` : '';
+    return c.html(page({ title: `${config.name} settings`, activeClient: id, activeTab: 'settings',
+      help: 'What the agent listens for, where, and the brief it judges every post against. Changes apply from the next run.',
+      body: `${note}${err}${settingsForm(app.env, config, `/c/${esc(id)}/settings`, 'Save changes')}` }));
+  });
+
+  web.post('/c/:id/settings', async (c) => {
+    const id = c.req.param('id');
+    const { config } = app.client(id);
+    const { f, str, sources } = await readForm(c);
+    try {
+      const thresholds = ThresholdsSchema.parse({
+        surface: Number(f.surface), minConfidence: Number(f.minConfidence), riskFloor: Number(f.riskFloor), maxRejectRate: Number(f.maxRejectRate),
+      });
+      saveClient({ id, name: str('name').trim() || config.name, description: str('description').trim(), keywords: parseKeywords(str('keywords')), sources, thresholds },
+        str('brief').replace(/\r\n/g, '\n'));
+      app.reload?.();
+      return c.redirect(`/c/${id}/settings?saved=1`);
+    } catch (e) {
+      return c.redirect(`/c/${id}/settings?error=${encodeURIComponent(errorText(e))}`);
+    }
+  });
+
+  web.get('/new', (c) => {
+    const blank: ClientConfig = {
+      id: '', name: '', description: '', keywords: [], brief: '',
+      sources: SOURCES.filter((s) => s.live && !s.blocker(app.env)).map((s) => s.id),
+      thresholds: { surface: 0.6, minConfidence: 0.5, maxRejectRate: 0.6, riskFloor: 0.25 },
+    };
+    const err = c.req.query('error') ? `<div class="notice err">${esc(c.req.query('error'))}</div>` : '';
+    return c.html(page({ title: 'Add a brand', nav: 'new',
+      help: 'Tell Signal who the brand is and what to listen for. It writes a starter brief and starts collecting posts straight away.',
+      body: `<div class="hero"><h1>Add a brand</h1><p>Three things: a name, the topics to listen for, and where. You can refine the brief afterwards.</p></div>${err}
+        ${settingsForm(app.env, blank, '/new', 'Create brand and start listening', true)}` }));
+  });
+
+  web.post('/new', async (c) => {
+    const { str, sources } = await readForm(c);
+    try {
+      const name = str('name').trim();
+      const id = slugify(name);
+      if (!id) throw new Error('Give the brand a name');
+      const keywords = parseKeywords(str('keywords'));
+      const description = str('description').trim();
+      saveClient({ id, name, description, keywords, sources: sources.length ? sources : ['hn'],
+        thresholds: { surface: 0.6, minConfidence: 0.5, maxRejectRate: 0.6, riskFloor: 0.25 } },
+      briefTemplate(name, description, keywords), { create: true });
+      app.reload?.();
+      autopilot?.trigger(id, 'manual');
+      return c.redirect(`/c/${id}/settings?created=1`);
+    } catch (e) {
+      return c.redirect(`/new?error=${encodeURIComponent(errorText(e))}`);
+    }
+  });
+
+  web.get('/sources', (c) => {
+    const rows = SOURCES.map((s) => {
+      const blocker = s.blocker(app.env);
+      const users = [...app.clients.values()].filter((cfg) => cfg.sources.includes(s.id));
+      let posts = 0;
+      for (const cfg of users) posts += app.client(cfg.id).scope.stats().bySource.find((x) => x.source === (s.id === 'fixtures' ? 'fixture' : s.id))?.n ?? 0;
+      return `<div class="card srcrow">${srcBadge(s.id === 'fixtures' ? 'fixture' : s.id)}
+        <div class="meta"><h3>${esc(s.name)}</h3><div class="muted tiny">${esc(s.description)}</div>
+          ${blocker ? `<div class="tiny" style="color:var(--warn);margin-top:4px">${esc(blocker)}</div>` : ''}</div>
+        <div class="muted tiny" style="text-align:right">${users.length ? users.map((u) => esc(u.name)).join(', ') : 'No brands'}<br><b style="color:var(--ink)">${posts}</b> posts</div>
+        <span class="pill ${blocker ? 'degraded' : 'healthy'}">${blocker ? 'Needs setup' : s.live ? 'Connected' : 'Sample data'}</span></div>`;
+    }).join('');
+    return c.html(page({ title: 'Sources', nav: 'sources',
+      help: 'Where Signal listens. Public sources need no account. X uses its official API, so it needs a developer token; Signal never logs in to anyone’s account or posts.',
+      body: `<div class="hero"><h1>Sources</h1><p>Each brand chooses its own sources in Settings. Posts are only kept if they mention one of the brand’s keywords.</p></div>
+        <div class="srcs">${rows}</div>
+        <div class="card panel" style="margin-top:14px"><h2>Connect X</h2><p class="muted" style="margin:0">Create a project at developer.x.com, copy its bearer token, and start Signal with
+        <span class="mono">X_BEARER_TOKEN=… ./bin/signal review --live</span>. Signal uses the recent-search endpoint (last 7 days) and only reads.</p></div>` }));
   });
 
   web.get('/c/:id/evals', (c) => {
@@ -264,14 +445,22 @@ export function webApp(app: App): Hono {
           ${runsChart(runs.slice(0, 10))}</div>
         <div class="card" style="overflow:auto"><table><tr><th>When</th><th>Model</th><th>Prompt</th><th class="num">Precision</th><th class="num">Recall</th>
           <th class="num">F1</th><th class="num">Escalation</th><th class="num">Over-esc.</th><th class="num">Errors</th><th class="num">Latency</th></tr>${rows}</table></div>
-        ${flips}` : `<div class="card" style="padding:24px"><h2>No runs yet</h2><p class="muted" style="margin:0">Run <span class="mono">signal eval -c ${esc(id)}</span>.</p></div>`}`;
-    return c.html(layout({ title: `${config.name} evals`, clients: navClients(app), activeClient: id, activeTab: 'evals', body }));
+        ${flips}` : `<div class="card" style="padding:24px"><h2>No runs yet</h2><p class="muted" style="margin:0">Evals need reviewer decisions. Approve or reject a few posts in the review queue, then run <span class="mono">signal eval -c ${esc(id)}</span>.</p></div>`}`;
+    return c.html(page({ title: `${config.name} evals`, activeClient: id, activeTab: 'evals', body,
+      help: 'Every approve and reject becomes a test question. Each run re-asks the AI all of them, so you can see whether a new model or prompt got better or worse. Purple = picks the right posts; orange = sends risky posts to a person.' }));
   });
 
   return web;
 }
 
+function errorText(e: unknown): string {
+  const issues = (e as { issues?: { path: (string | number)[]; message: string }[] }).issues;
+  return issues ? issues.map((i) => `${i.path.join('.') || 'value'}: ${i.message}`).join('; ') : (e as Error).message;
+}
+
 export function serveWeb(app: App): void {
-  serve({ fetch: webApp(app).fetch, port: app.env.port });
-  console.log(`Signal review UI on http://localhost:${app.env.port}`);
+  const autopilot = new Autopilot(app);
+  serve({ fetch: webApp(app, autopilot).fetch, port: app.env.port });
+  autopilot.start();
+  console.log(`Signal on http://localhost:${app.env.port}${app.env.autopilotMinutes > 0 ? ` · autopilot every ${app.env.autopilotMinutes} min` : ''} · model ${app.env.llm}/${app.env.model}`);
 }

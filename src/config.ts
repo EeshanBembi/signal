@@ -9,11 +9,15 @@ export const ThresholdsSchema = z.object({
   riskFloor: z.number().min(0).max(1).default(0.25),
 });
 
+export const SourceIdSchema = z.enum(['x', 'hn', 'mastodon', 'lemmy', 'fixtures']);
+export type SourceId = z.infer<typeof SourceIdSchema>;
+
 export const ClientConfigSchema = z.object({
   id: z.string().regex(/^[a-z0-9-]+$/),
   name: z.string().min(1),
   keywords: z.array(z.string()).min(1),
-  sources: z.array(z.enum(['hn', 'fixtures'])).default(['fixtures']),
+  description: z.string().default(''),
+  sources: z.array(SourceIdSchema).default(['fixtures']),
   thresholds: ThresholdsSchema.default({ surface: 0.6, minConfidence: 0.5, maxRejectRate: 0.6, riskFloor: 0.25 }),
 });
 
@@ -51,12 +55,15 @@ export interface Env {
   slackBotToken?: string;
   slackAppToken?: string;
   slackChannel?: string;
+  xBearerToken?: string;
   port: number;
+  /** Minutes between automatic ingest-and-rank cycles; 0 turns autopilot off. */
+  autopilotMinutes: number;
 }
 
 const DEFAULT_MODELS: Record<LlmProvider, string> = {
   anthropic: 'claude-opus-5-5',
-  opencode: 'opencode/deepseek-v4.1-flash-free',
+  opencode: 'opencode-go/kimi-k3.1-pro',
   openai: 'gpt-5.4-mini',
   fake: 'fake',
 };
@@ -74,6 +81,8 @@ export function readEnv(env: NodeJS.ProcessEnv = process.env): Env {
     slackBotToken: env.SLACK_BOT_TOKEN,
     slackAppToken: env.SLACK_APP_TOKEN,
     slackChannel: env.SLACK_CHANNEL,
+    xBearerToken: env.X_BEARER_TOKEN || undefined,
     port: Number(env.SIGNAL_PORT ?? 4321),
+    autopilotMinutes: Number(env.SIGNAL_AUTOPILOT_MINUTES ?? 0),
   };
 }

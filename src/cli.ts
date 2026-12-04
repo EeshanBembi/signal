@@ -1,5 +1,7 @@
 import { Command } from 'commander';
 import { openApp } from './app.js';
+import { runCycle } from './agent/cycle.js';
+import { readEnv } from './config.js';
 import { runOnce, silentNotifier, type Notifier } from './agent/pipeline.js';
 import { compareRuns } from './evals/compare.js';
 import { replayPolicy, runEval } from './evals/run.js';
@@ -32,17 +34,29 @@ program.command('init').description('Create the database and list clients').acti
   console.log(`Database: ${app.env.dbPath}\nClients: ${[...app.clients.keys()].join(', ') || '(none)'}\nModel: ${app.env.llm} / ${app.env.model}`);
 });
 
-program.command('ingest').requiredOption('-c, --client <id>').option('-s, --source <source>', 'hn | fixtures', 'fixtures')
+program.command('ingest').requiredOption('-c, --client <id>').option('-s, --source <source>', 'x | hn | mastodon | lemmy | fixtures', 'fixtures')
   .description('Pull public posts for a client').action(async (o) => {
-    const { config, scope } = openApp().client(o.client);
-    const n = await ingest(scope, config, o.source as IngestSource);
-    console.log(`Ingested ${n} posts from ${o.source} for ${config.name}`);
+    const app = openApp();
+    const { config, scope } = app.client(o.client);
+    const r = await ingest(scope, config, o.source as IngestSource, app.env);
+    if (r.error) throw new Error(r.error);
+    console.log(`${config.name}: fetched ${r.fetched} from ${o.source}, ${r.kept} mention a keyword, ${r.added} new`);
+  });
+
+program.command('cycle').requiredOption('-c, --client <id>').option('-n, --limit <n>', 'max posts to rank', '6')
+  .description('Pull every configured source, then rank and draft what is new').action(async (o) => {
+    const app = openApp();
+    const { config, scope } = app.client(o.client);
+    const r = await runCycle(scope, config, app.env, makeLlm(app.env), { trigger: 'cli', rankLimit: Number(o.limit) });
+    for (const x of r.sources) console.log(`  ${x.source.padEnd(9)} fetched ${x.fetched}, kept ${x.kept}, new ${x.added}${x.error ? `  (${x.error})` : ''}`);
+    console.log(`${config.name}: ${r.added} new posts; ranked ${r.ranked}, surfaced ${r.surfaced}, needs a person ${r.needsHuman}, skipped ${r.skipped}, failed ${r.failed}`);
   });
 
 program.command('seed').requiredOption('-c, --client <id>').description('Import historical reviewer decisions as eval cases')
   .action(async (o) => {
-    const { config, scope } = openApp().client(o.client);
-    await ingest(scope, config, 'fixtures');
+    const app = openApp();
+    const { config, scope } = app.client(o.client);
+    await ingest(scope, config, 'fixtures', app.env);
     console.log(`Seeded ${seedLabels(scope)} decisions; ${scope.listEvalCases().length} eval cases for ${config.name}`);
   });
 
@@ -58,7 +72,12 @@ program.command('run').requiredOption('-c, --client <id>').option('-n, --limit <
     if (s.health.status !== 'healthy') console.log(`Health ${s.health.status}: ${s.health.reasons.join('; ')}. Held back ${s.heldBack}.`);
   });
 
-program.command('review').description('Open the web review UI').action(() => serveWeb(openApp()));
+program.command('review').description('Open the web app').option('--live', 'pull and rank new posts on a timer (every SIGNAL_AUTOPILOT_MINUTES, default 15)')
+  .action((o) => {
+    const env = readEnv();
+    if (o.live && env.autopilotMinutes <= 0) env.autopilotMinutes = 15;
+    serveWeb(openApp(env));
+  });
 
 program.command('slack').description('Run the Slack bot (Socket Mode) and the web UI').action(async () => {
   const app = openApp();

@@ -1,6 +1,6 @@
 export type ClientId = string;
 
-export type PostSource = 'hn' | 'fixture' | 'bluesky';
+export type PostSource = 'hn' | 'fixture' | 'bluesky' | 'mastodon' | 'lemmy' | 'x';
 
 export interface Post {
   id: string;
@@ -140,4 +140,33 @@ export interface Escalation {
   summary: string;
   createdAt: string;
   resolvedAt: string | null;
+}
+
+export interface PipelineRun {
+  id: string;
+  clientId: ClientId;
+  trigger: 'manual' | 'autopilot' | 'cli';
+  startedAt: string;
+  finishedAt: string | null;
+  sources: { source: string; fetched: number; kept: number; added: number; error?: string }[];
+  added: number;
+  ranked: number;
+  surfaced: number;
+  needsHuman: number;
+  skipped: number;
+  failed: number;
+  errors: string[];
+}
+
+export type FeedStatus = 'queued' | 'skipped' | 'review' | 'approved' | 'rejected' | 'held';
+
+export interface FeedItem {
+  post: Post;
+  ingestedAt: string;
+  status: FeedStatus;
+  recommendationId?: string;
+  decision?: RankDecision;
+  score?: number;
+  relevance?: number;
+  reason?: string;
 }

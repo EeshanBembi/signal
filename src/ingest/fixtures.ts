@@ -5,7 +5,7 @@ import { ROOT } from '../config.js';
 import type { Post } from '../types.js';
 
 export const PostSchema = z.object({
-  id: z.string(), source: z.enum(['hn', 'fixture', 'bluesky']), url: z.string(),
+  id: z.string(), source: z.enum(['hn', 'fixture', 'bluesky', 'mastodon', 'lemmy', 'x']), url: z.string(),
   author: z.string(), text: z.string(), createdAt: z.string(),
 });
 
