@@ -7,6 +7,8 @@ decides when the agent has to stop and ask a person.
 
 It never posts anything and never logs in to a social account. A human approves and posts.
 
+**Live demo (read-only snapshot):** [eeshanbembi.com/signal](https://eeshanbembi.com/signal/), with real X, Hacker News, Mastodon and Lemmy posts ranked and drafted by an AI model.
+
 ![Review queue: ranked posts on the left; why each was surfaced, relevance and confidence, and drafts on the right](docs/review.jpg)
 
 ```
