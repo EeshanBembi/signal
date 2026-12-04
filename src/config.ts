@@ -59,6 +59,8 @@ export interface Env {
   port: number;
   /** Minutes between automatic ingest-and-rank cycles; 0 turns autopilot off. */
   autopilotMinutes: number;
+  /** Public demo: pages render, but nothing can be approved, run or edited. */
+  readOnly?: boolean;
 }
 
 const DEFAULT_MODELS: Record<LlmProvider, string> = {
@@ -84,5 +86,6 @@ export function readEnv(env: NodeJS.ProcessEnv = process.env): Env {
     xBearerToken: env.X_BEARER_TOKEN || undefined,
     port: Number(env.SIGNAL_PORT ?? 4321),
     autopilotMinutes: Number(env.SIGNAL_AUTOPILOT_MINUTES ?? 0),
+    readOnly: env.SIGNAL_READONLY === '1',
   };
 }

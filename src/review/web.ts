@@ -129,7 +129,12 @@ export function webApp(app: App, autopilot?: Autopilot): Hono {
     const st = autopilot?.status();
     return { enabled: st?.enabled ?? false, everyMinutes: st?.everyMinutes ?? 0, running: st?.running ?? false, model: `${app.env.llm} / ${app.env.model}` };
   };
-  const page = (p: Omit<Page, 'clients' | 'live'>) => layout({ ...p, clients: navClients(app), live: live() });
+  const page = (p: Omit<Page, 'clients' | 'live'>) => layout({ ...p, clients: navClients(app), live: live(), readOnly: app.env.readOnly });
+
+  web.use('*', async (c, next) => {
+    if (app.env.readOnly && c.req.method !== 'GET') return c.text('This is a read-only demo.', 403);
+    await next();
+  });
   const running = (id: string) => autopilot?.isRunning(id) ?? false;
 
   web.onError((err, c) => {
@@ -290,7 +295,7 @@ export function webApp(app: App, autopilot?: Autopilot): Hono {
         <span class="muted tiny">Listening on ${config.sources.map(srcBadge).join(' ')} for ${config.keywords.length} keywords</span>
         ${runButton(id, running(id))}</div>
       <div class="grid-2" style="grid-template-columns:2fr 1fr;align-items:start">
-        <div><div class="filters">${srcFilter}</div><div class="filters">${stFilter}</div>${feedTable(id, items)}</div>
+        <div>${app.env.readOnly ? '' : `<div class="filters">${srcFilter}</div><div class="filters">${stFilter}</div>`}${feedTable(id, items)}</div>
         <div><div class="card panel"><h2>Recent runs</h2>${runHistory(runs)}
           ${runs[0]?.errors.length ? `<details style="margin-top:12px"><summary class="tiny muted">Problems in the last run (${runs[0].errors.length})</summary>
             <ul class="tiny muted">${runs[0].errors.map((e) => `<li>${esc(e.slice(0, 220))}</li>`).join('')}</ul></details>` : ''}</div>

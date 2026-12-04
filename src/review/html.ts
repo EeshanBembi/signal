@@ -40,6 +40,8 @@ export interface Page {
   live?: LiveBadge;
   body: string;
   wide?: boolean;
+  /** Public read-only demo: forms are shown but can't be submitted. */
+  readOnly?: boolean;
 }
 
 const MARK = `<svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#6d8bff"/><stop offset="1" stop-color="#a78bfa"/></linearGradient></defs><rect width="24" height="24" rx="7" fill="url(#g)"/><path d="M5 14.5c2.2 0 2.2-5 4.4-5s2.2 5 4.4 5 2.2-5 4.4-5" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round"/></svg>`;
@@ -87,11 +89,13 @@ export function layout(p: Page): string {
 <style>${CSS}</style></head><body>
 <div class="shell">${sidebar(p)}
 <main class="${p.wide ? 'wide' : ''}">
+  ${p.readOnly ? `<div class="ro-banner"><b>Read-only demo.</b> A snapshot of Signal with real X, Hacker News, Mastodon and Lemmy posts ranked by an AI model.
+    Approving, live runs and adding posts work in the local app. <a href="https://github.com/EeshanBembi/signal" target="_blank" rel="noreferrer">Code on GitHub ↗</a></div>` : ''}
   <div class="topbar">${tabs}${help}</div>
   ${p.body}
 </main></div>
 <div id="toast-root"></div>
-<script>${JS}</script>
+<script>${p.readOnly ? 'window.SIGNAL_RO=true;' : ''}${JS}</script>
 </body></html>`;
 }
 
@@ -212,6 +216,8 @@ th{color:var(--muted);font-weight:500;font-size:12.5px} td.num,th.num{text-align
 .toast{min-width:320px;max-width:420px;padding:14px 16px;border-radius:14px;background:var(--ink);color:var(--panel);box-shadow:0 20px 40px -12px rgba(0,0,0,.35);animation:fade .25s ease both}
 .toast .acts{display:flex;gap:8px;margin-top:10px} .toast .btn{background:transparent;color:inherit;border-color:color-mix(in srgb,var(--panel) 30%,transparent);padding:6px 12px;font-size:12.5px}
 /* product shell additions */
+.ro-banner{margin:14px 24px 0;padding:10px 14px;border-radius:12px;font-size:13px;color:var(--ink2);background:var(--grad);border:1px solid var(--line)}
+main:not(.wide) .ro-banner{margin:0 0 16px} .ro-banner a{color:var(--brand);font-weight:550}
 .topbar{display:flex;align-items:center;gap:14px;flex-wrap:wrap;margin-bottom:18px} .topbar:empty{display:none}
 main.wide .topbar{margin:18px 24px 0} .topbar .tabs{margin:0}
 .pagehelp{display:flex;gap:9px;align-items:flex-start;color:var(--muted);font-size:13px;max-width:680px;line-height:1.45}
@@ -292,7 +298,10 @@ const JS = `
     ta.addEventListener('input', upd); upd();
   });
 
+  const readOnly = () => { toast('<b>Read-only demo.</b> Approving and live runs work in the local app.', 3500); };
+  if (window.SIGNAL_RO) document.addEventListener('submit', (e) => { e.preventDefault(); readOnly(); }, true);
   const approve = () => {
+    if (window.SIGNAL_RO) { readOnly(); return; }
     const f = $('#approve-form'); if (!f) return;
     const active = $('.draft.on textarea');
     if (active) { f.text.value = active.value; f.original.value = active.dataset.original; f.angle.value = f.dataset.angle || 0; }
