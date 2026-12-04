@@ -10,11 +10,17 @@ import { fetchXPosts } from '../ingest/xembed.js';
 import { checkHealth } from '../monitor/health.js';
 import { REJECT_REASONS, type EvalRun, type FeedStatus, type Recommendation, type RejectReason, type Verdict } from '../types.js';
 import { decide } from './actions.js';
+import { chunkBrief } from '../retrieval/chunk.js';
 import { ago, esc, layout, pct, type NavClient, type Page } from './html.js';
 import {
-  STATUS_TEXT, clientCard, columns, feedTable, hbars, initials, label, overviewActivity, runButton, runHistory,
+  STATUS_TEXT, clientCard, expectedLabel, promptLabel, reasonLabel, riskLabel, columns, feedTable, hbars, initials, label, overviewActivity, runButton, runHistory,
   settingsForm, srcBadge,
 } from './pages.js';
+
+/** The brief's own heading for a cited section id, e.g. "What we want from engagement". */
+function sectionName(brief: string, id: string): string {
+  return chunkBrief(brief).find((c) => c.id === id)?.heading ?? id.replace(/-/g, ' ');
+}
 
 function reviewable(app: App, clientId: string): Recommendation[] {
   const { scope } = app.client(clientId);
@@ -65,8 +71,8 @@ function detail(app: App, clientId: string, rec: Recommendation): string {
   return `<div class="">
     <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">
       <span class="pill ${esc(r.decision)}">${r.decision === 'surface' ? 'Worth joining' : 'Needs a person'}</span>
-      ${r.risks.map((k) => `<span class="pill ${['legal', 'crisis', 'competitor_attack', 'safety_incident'].includes(k) ? 'risk' : ''}">${esc(label(k))}</span>`).join('')}
-      <span class="muted tiny" style="margin-left:auto">${esc(r.model)} · ${esc(r.promptVersion)}</span>
+      ${r.risks.map((k) => `<span class="pill ${['legal', 'crisis', 'competitor_attack', 'safety_incident'].includes(k) ? 'risk' : ''}">${esc(riskLabel(k))}</span>`).join('')}
+      <span class="muted tiny" style="margin-left:auto">${esc(r.model.replace(/^[^/]+\//, ''))} · ${esc(promptLabel(r.promptVersion))}</span>
     </div>
     <div class="post">${esc(post?.text)}</div>
     <div class="byline"><span class="avatar">${esc(initials(post?.author ?? '?'))}</span>${esc(post?.author)} on ${esc(post?.source)} ·
@@ -74,7 +80,7 @@ function detail(app: App, clientId: string, rec: Recommendation): string {
 
     <div class="grid2">
       <div class="card why"><h2>Why it's here</h2><ul>${r.reasons.map((x) => `<li>${esc(x)}</li>`).join('')}</ul>
-        ${r.citedChunkIds.length ? `<div class="chips">${r.citedChunkIds.map((c) => `<span class="chip">§ ${esc(label(c.replace(/-/g, '_')))}</span>`).join('')}</div>` : ''}</div>
+        ${r.citedChunkIds.length ? `<div class="chips"><span class="muted tiny">From the brief:</span>${r.citedChunkIds.map((c) => `<span class="chip">${esc(sectionName(config.brief, c))}</span>`).join('')}</div>` : ''}</div>
       <div class="card meters"><h2 style="margin:0">Signal</h2>
         ${meter('Relevance', r.relevance, `about ${config.name}'s world`)}
         ${meter('Reply value', r.score, 'worth answering')}
@@ -98,7 +104,7 @@ function detail(app: App, clientId: string, rec: Recommendation): string {
       <span class="muted tiny">Edits are saved as gold drafts.</span>
       <span class="spacer"></span>
       <form method="post" action="/c/${esc(clientId)}/r/${esc(rec.id)}" style="display:flex;gap:8px">
-        <select id="reject-reason" name="reason" class="btn" aria-label="Reject reason">${REJECT_REASONS.map((x) => `<option value="${x}">${label(x)}</option>`).join('')}</select>
+        <select id="reject-reason" name="reason" class="btn" aria-label="Reject reason">${REJECT_REASONS.map((x) => `<option value="${x}">${reasonLabel(x)}</option>`).join('')}</select>
         <button class="btn" name="verdict" value="rejected">Reject <kbd>R</kbd></button>
       </form>
     </div>`;
@@ -195,7 +201,7 @@ export function webApp(app: App, autopilot?: Autopilot): Hono {
     const donePost = done ? scope.getPost(done.postId) : undefined;
     const doneMarker = done && done.status !== 'rejected'
       ? `<span id="just-approved" hidden data-text="${esc(c.req.query('text') ?? '')}" data-url="${esc(donePost?.url ?? '')}"></span>`
-      : done ? `<span id="just-rejected" hidden data-reason="${esc(label(c.req.query('reason') ?? ''))}"></span>` : '';
+      : done ? `<span id="just-rejected" hidden data-reason="${esc(reasonLabel(c.req.query('reason') ?? ''))}"></span>` : '';
 
     const list = recs.map((r) => row(id, r, scope.getPost(r.postId), r.id === selected?.id)).join('');
     const body = `${banner}
@@ -333,7 +339,7 @@ export function webApp(app: App, autopilot?: Autopilot): Hono {
       <div class="grid-3">
         <div class="card panel"><h2>Posts per day</h2>${columns(st.byDay.map((d) => ({ label: d.day.slice(5), n: d.n })))}</div>
         <div class="card panel"><h2>By source</h2>${hbars(st.bySource.map((s) => ({ label: s.source === 'fixture' ? 'Demo posts' : SOURCES.find((x) => x.id === s.source)?.name ?? s.source, n: s.n })))}</div>
-        <div class="card panel"><h2>Why reviewers rejected <span class="muted tiny" style="font-weight:400">all time</span></h2>${hbars(st.byReason.map((r) => ({ label: label(r.reason ?? 'other'), n: r.n })))}</div>
+        <div class="card panel"><h2>Why reviewers rejected <span class="muted tiny" style="font-weight:400">all time</span></h2>${hbars(st.byReason.map((r) => ({ label: reasonLabel(r.reason ?? 'other'), n: r.n })))}</div>
       </div>`;
     return c.html(page({ title: `${config.name} insights`, activeClient: id, activeTab: 'insights', body,
       help: 'The funnel shows how many posts survive each step. Rejection reasons tell you what to fix: “off strategy” means the ranking is wrong, “wrong tone” means the drafts are.' }));
@@ -452,17 +458,17 @@ export function webApp(app: App, autopilot?: Autopilot): Hono {
     let flips = '';
     if (latest && previous) {
       const cmp = compareRuns(previous, latest);
-      const li = (xs: typeof cmp.fixed) => xs.map((x) => `<li>${esc(scope.getPost(x.postId)?.text.slice(0, 120))} <span class="muted">· expected ${label(x.expected)}</span></li>`).join('') || '<li class="muted">None</li>';
+      const li = (xs: typeof cmp.fixed) => xs.map((x) => `<li>${esc(scope.getPost(x.postId)?.text.slice(0, 120))} <span class="muted">· expected ${expectedLabel(x.expected)}</span></li>`).join('') || '<li class="muted">None</li>';
       flips = `<div class="card" style="padding:18px 20px;margin-top:14px">
         <div style="display:flex;align-items:center;gap:10px;margin-bottom:14px"><h2 style="margin:0">What changed</h2>
-          <span class="muted tiny">${esc(latest.model)} · ${esc(previous.promptVersion)} → ${esc(latest.promptVersion)}</span>
+          <span class="muted tiny">${esc(latest.model)} · ${esc(promptLabel(previous.promptVersion))} → ${esc(promptLabel(latest.promptVersion))}</span>
           <span class="pill ${cmp.regressed ? 'risk' : 'healthy'}" style="margin-left:auto">${cmp.regressed ? `Regression: ${esc(cmp.regressions.join('; '))}` : 'No regression'}</span></div>
         <div class="flips"><div><div class="up tiny" style="font-weight:600;margin-bottom:8px">NOW RIGHT · ${cmp.fixed.length}</div><ul>${li(cmp.fixed)}</ul></div>
           <div><div class="down tiny" style="font-weight:600;margin-bottom:8px">NOW WRONG · ${cmp.broken.length}</div><ul>${li(cmp.broken)}</ul></div></div></div>`;
     }
 
     const rows = runs.map((r) => `<tr><td class="muted">${esc(r.createdAt.slice(5, 16).replace('T', ' '))}</td>
-      <td><b>${esc(r.model.replace(/^[^/]+\//, ''))}</b></td><td><span class="chip">${esc(r.promptVersion)}</span></td>
+      <td><b>${esc(r.model.replace(/^[^/]+\//, ''))}</b></td><td><span class="chip">${esc(promptLabel(r.promptVersion))}</span></td>
       <td class="num">${pct(r.metrics.precision)}</td><td class="num">${pct(r.metrics.recall)}</td><td class="num"><b>${r.metrics.f1.toFixed(2)}</b></td>
       <td class="num">${pct(r.metrics.escalationRecall)}</td><td class="num">${pct(r.metrics.overEscalationRate)}</td>
       <td class="num">${pct(r.metrics.errorRate ?? 0)}</td><td class="num">${(r.metrics.meanLatencyMs / 1000).toFixed(1)}s</td></tr>`).join('');

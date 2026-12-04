@@ -56,7 +56,7 @@ function sidebar(p: Page): string {
   const top = (key: Page['nav'], href: string, ico: string, name: string) =>
     `<a class="nav-client ${!p.activeClient && (p.nav ?? 'overview') === key ? 'on' : ''}" href="${href}"><span class="nav-ico">${ico}</span><span class="nav-name">${name}</span></a>`;
   const live = p.live ? `<div class="live ${p.live.enabled ? 'on' : ''}" title="Model: ${esc(p.live.model)}">
-      <span class="pulse"></span><span>${p.live.running ? 'Working…' : p.live.enabled ? `Live · every ${p.live.everyMinutes} min` : 'Autopilot off'}</span></div>` : '';
+      <span class="pulse"></span><span>${p.readOnly ? 'Demo snapshot' : p.live.running ? 'Working…' : p.live.enabled ? `Live · every ${p.live.everyMinutes} min` : 'Autopilot off'}</span></div>` : '';
   return `<aside class="side">
     <a class="brand" href="/">${MARK}<span>Signal</span></a>
     ${live}

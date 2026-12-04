@@ -6,6 +6,24 @@ import type { FeedItem, FeedStatus, PipelineRun } from '../types.js';
 import { ago, esc, pct } from './html.js';
 
 export const label = (s: string) => s.replace(/_/g, ' ');
+
+const RISK_TEXT: Record<string, string> = {
+  legal: 'Legal', crisis: 'Crisis', competitor_attack: 'Competitor mentioned', safety_incident: 'Safety incident',
+  politics: 'Politics', off_brand: 'Off brand', stale: 'Old thread',
+};
+export const riskLabel = (k: string) => RISK_TEXT[k] ?? label(k);
+
+const REASON_TEXT: Record<string, string> = {
+  off_strategy: 'Off strategy', wrong_tone: 'Wrong tone', risky_topic: 'Risky topic', factually_wrong: 'Factually wrong',
+  too_late: 'Too late', low_value: 'Low value', other: 'Other',
+};
+export const reasonLabel = (k: string) => REASON_TEXT[k] ?? label(k);
+
+/** "rank-v2+policy-replay" -> "rank v2 + rules". */
+export const promptLabel = (v: string) => v.replace('+policy-replay', ' + rules').replace(/^rank-/, 'rank ').replace(/^recommend-/, 'drafts ');
+
+const EXPECTED_TEXT: Record<string, string> = { surface: 'worth joining', skip: 'skip', needs_human: 'needs a person' };
+export const expectedLabel = (k: string) => EXPECTED_TEXT[k] ?? label(k);
 export const initials = (s: string) => s.split(/\s+/).map((w) => w[0]).join('').slice(0, 2).toUpperCase();
 
 export const STATUS_TEXT: Record<FeedStatus, string> = {
@@ -103,7 +121,7 @@ export function overviewActivity(app: App): string {
       items.push({ at: r.startedAt, html: `<b>${esc(cfg.name)}</b> <span class="muted">collected ${r.added} new posts, ranked ${r.ranked}, sent ${r.surfaced + r.needsHuman} to review</span>` });
     }
     for (const d of scope.listDecisions({ limit: 5 }).filter((x) => x.channel !== 'seed')) {
-      items.push({ at: d.at, html: `<b>${esc(cfg.name)}</b> <span class="muted">reviewer ${d.verdict === 'rejected' ? `rejected a post (${esc(label(d.reason ?? 'other'))})` : `${d.verdict} a reply`}</span>` });
+      items.push({ at: d.at, html: `<b>${esc(cfg.name)}</b> <span class="muted">reviewer ${d.verdict === 'rejected' ? `rejected a post (${esc(reasonLabel(d.reason ?? 'other').toLowerCase())})` : `${d.verdict} a reply`}</span>` });
     }
   }
   items.sort((a, b) => b.at.localeCompare(a.at));
