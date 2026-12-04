@@ -20,7 +20,7 @@ export interface SourceInfo {
 }
 
 export const SOURCES: SourceInfo[] = [
-  { id: 'x', name: 'X', live: true, description: 'Recent posts from X’s official search API (last 7 days).',
+  { id: 'x', name: 'X', live: true, description: 'Search via X’s official API (last 7 days). Without a token, add posts by link on any brand’s Live feed.',
     blocker: (env) => (env.xBearerToken ? null : 'Needs an X API bearer token (X_BEARER_TOKEN) from developer.x.com') },
   { id: 'hn', name: 'Hacker News', live: true, description: 'Stories and comments from the public Algolia API.', blocker: () => null },
   { id: 'mastodon', name: 'Mastodon', live: true, description: 'Public hashtag timelines on mastodon.social, one per keyword.', blocker: () => null },

@@ -10,6 +10,7 @@ import { lemmyToPost } from '../src/ingest/lemmy.js';
 import { statusToPost } from '../src/ingest/mastodon.js';
 import { looksEnglish, mentionsAny, stripHtml, toHashtag } from '../src/ingest/text.js';
 import { buildXQuery, xToPosts } from '../src/ingest/x.js';
+import { embedText, parseXLinks, snowflakeTime } from '../src/ingest/xembed.js';
 import { FakeLlm } from '../src/llm/fake.js';
 import { webApp } from '../src/review/web.js';
 import type { App } from '../src/app.js';
@@ -54,6 +55,16 @@ describe('live sources', () => {
     const r = await ingest(s, client({ sources: ['x'] }), 'x', env);
     expect(r.error).toMatch(/X_BEARER_TOKEN/);
     expect(r.added).toBe(0);
+  });
+});
+
+describe('X by link', () => {
+  it('finds post links in pasted text, dedupes them, and reads the embed', () => {
+    const links = parseXLinks('see https://twitter.com/robo/status/1866000000000000000?s=20, https://x.com/robo/status/1866000000000000000\nhttps://x.com/a_b/status/42424242424 junk https://x.com/home');
+    expect(links.map((l) => l.url)).toEqual(['https://x.com/robo/status/1866000000000000000', 'https://x.com/a_b/status/42424242424']);
+    expect(snowflakeTime('1866000000000000000')).toMatch(/^2024-12-/);
+    const html = '<blockquote class="twitter-tweet"><p lang="en" dir="ltr">Our cobot &amp; grippers<br><br>thread <a href="https://t.co/abc">pic.twitter.com/abc</a></p>&mdash; Robo (@robo) <a href="https://x.com/robo/status/1">Dec 1, 2024</a></blockquote>';
+    expect(embedText(html)).toBe('Our cobot & grippers thread');
   });
 });
 

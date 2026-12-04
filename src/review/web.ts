@@ -6,6 +6,7 @@ import { parseKeywords, saveClient, slugify, briefTemplate } from '../clients/st
 import { SourceIdSchema, ThresholdsSchema, type ClientConfig } from '../config.js';
 import { compareRuns } from '../evals/compare.js';
 import { SOURCES } from '../ingest/index.js';
+import { fetchXPosts } from '../ingest/xembed.js';
 import { checkHealth } from '../monitor/health.js';
 import { REJECT_REASONS, type EvalRun, type FeedStatus, type Recommendation, type RejectReason, type Verdict } from '../types.js';
 import { decide } from './actions.js';
@@ -238,6 +239,20 @@ export function webApp(app: App, autopilot?: Autopilot): Hono {
     return c.redirect(`/c/${id}/feed`);
   });
 
+  web.post('/c/:id/x-links', async (c) => {
+    const id = c.req.param('id');
+    const { scope } = app.client(id);
+    const form = await c.req.parseBody();
+    const { added, failed } = await fetchXPosts(String(form.links ?? ''));
+    const before = scope.countPosts();
+    scope.transaction(() => added.forEach((p) => scope.upsertPost(p)));
+    const fresh = scope.countPosts() - before;
+    if (added.length) autopilot?.trigger(id, 'manual', { rankOnly: true, rankLimit: added.length, source: 'x' });
+    const qs = new URLSearchParams({ imported: String(added.length), fresh: String(fresh), failed: String(failed.length) });
+    if (failed[0]) qs.set('why', failed[0].slice(0, 160));
+    return c.redirect(`/c/${id}/feed?${qs}`);
+  });
+
   web.get('/api/c/:id/status', (c) => {
     const id = c.req.param('id');
     const { scope } = app.client(id);
@@ -262,14 +277,24 @@ export function webApp(app: App, autopilot?: Autopilot): Hono {
     const stFilter = [['', 'Any outcome'], ...Object.entries(STATUS_TEXT)]
       .map(([v, t]) => `<a class="${(status ?? '') === v ? 'on' : ''}" href="${qs('status', v)}">${esc(t)}</a>`).join('');
     const runs = scope.listPipelineRuns(6);
-    const body = `<div class="toolbar"><h1 style="font-size:22px">${esc(config.name)} · live feed</h1><span class="spacer"></span>
+    const imported = c.req.query('imported');
+    const importNote = imported === undefined ? '' : Number(imported) || Number(c.req.query('failed'))
+      ? `<div class="notice ${Number(imported) ? '' : 'err'}">Fetched ${esc(imported)} X post${imported === '1' ? '' : 's'} (${esc(c.req.query('fresh'))} new)${Number(c.req.query('failed')) ? `; ${esc(c.req.query('failed'))} failed: ${esc(c.req.query('why'))}` : ''}.${Number(imported) ? ' The AI is ranking them now; this page refreshes when it’s done.' : ''}</div>`
+      : '<div class="notice err">No X post links found. Paste links like https://x.com/name/status/123…</div>';
+    const xBox = `<form class="card panel" method="post" action="/c/${esc(id)}/x-links" style="margin-top:14px">
+        <h2>${srcBadge('x')} Add X posts by link</h2>
+        <textarea class="input" name="links" rows="4" placeholder="https://x.com/someone/status/1234567890…  (one per line, as many as you like)"></textarea>
+        <div style="display:flex;align-items:center;gap:10px;margin-top:10px"><button class="btn primary">Fetch and rank</button>
+          <span class="muted tiny">Uses X’s public embed endpoint: real posts, no login, no token.</span></div></form>`;
+    const body = `${importNote}<div class="toolbar"><h1 style="font-size:22px">${esc(config.name)} · live feed</h1><span class="spacer"></span>
         <span class="muted tiny">Listening on ${config.sources.map(srcBadge).join(' ')} for ${config.keywords.length} keywords</span>
         ${runButton(id, running(id))}</div>
       <div class="grid-2" style="grid-template-columns:2fr 1fr;align-items:start">
         <div><div class="filters">${srcFilter}</div><div class="filters">${stFilter}</div>${feedTable(id, items)}</div>
-        <div class="card panel"><h2>Recent runs</h2>${runHistory(runs)}
+        <div><div class="card panel"><h2>Recent runs</h2>${runHistory(runs)}
           ${runs[0]?.errors.length ? `<details style="margin-top:12px"><summary class="tiny muted">Problems in the last run (${runs[0].errors.length})</summary>
             <ul class="tiny muted">${runs[0].errors.map((e) => `<li>${esc(e.slice(0, 220))}</li>`).join('')}</ul></details>` : ''}</div>
+        ${xBox}</div>
       </div>`;
     return c.html(page({ title: `${config.name} feed`, activeClient: id, activeTab: 'feed', body,
       help: 'Everything Signal collected for this brand, newest first, and what happened to each post. Only posts that mention a keyword are kept; the agent ranks them and sends the best to the review queue.' }));

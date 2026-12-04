@@ -2,6 +2,8 @@ import { Command } from 'commander';
 import { openApp } from './app.js';
 import { runCycle } from './agent/cycle.js';
 import { readEnv } from './config.js';
+import { fetchXPosts } from './ingest/xembed.js';
+import { readFileSync } from 'node:fs';
 import { runOnce, silentNotifier, type Notifier } from './agent/pipeline.js';
 import { compareRuns } from './evals/compare.js';
 import { replayPolicy, runEval } from './evals/run.js';
@@ -41,6 +43,19 @@ program.command('ingest').requiredOption('-c, --client <id>').option('-s, --sour
     const r = await ingest(scope, config, o.source as IngestSource, app.env);
     if (r.error) throw new Error(r.error);
     console.log(`${config.name}: fetched ${r.fetched} from ${o.source}, ${r.kept} mention a keyword, ${r.added} new`);
+  });
+
+program.command('add-x').requiredOption('-c, --client <id>').requiredOption('-f, --file <path>', 'text file with X post links')
+  .option('--no-rank', 'only fetch, do not rank').option('-n, --limit <n>', 'max posts to rank', '100')
+  .description('Fetch X posts by link (official embed endpoint, no token) and rank them').action(async (o) => {
+    const app = openApp();
+    const { config, scope } = app.client(o.client);
+    const { added, failed } = await fetchXPosts(readFileSync(o.file, 'utf8'));
+    scope.transaction(() => added.forEach((p) => scope.upsertPost(p)));
+    console.log(`${config.name}: fetched ${added.length} X posts${failed.length ? `, ${failed.length} failed (${failed[0]})` : ''}`);
+    if (!o.rank) return;
+    const r = await runCycle(scope, config, app.env, makeLlm(app.env), { trigger: 'cli', rankOnly: true, rankLimit: Number(o.limit), source: 'x' });
+    console.log(`ranked ${r.ranked}, surfaced ${r.surfaced}, needs a person ${r.needsHuman}, skipped ${r.skipped}, failed ${r.failed}`);
   });
 
 program.command('cycle').requiredOption('-c, --client <id>').option('-n, --limit <n>', 'max posts to rank', '6')

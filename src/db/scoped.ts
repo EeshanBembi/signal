@@ -166,11 +166,12 @@ export function scope(db: Db, clientId: ClientId) {
       return { bySource, byStatus, byReason, byVerdict, byDay: byDay.reverse() };
     },
 
-    listUnrankedPosts(limit = 100): Post[] {
+    listUnrankedPosts(limit = 100, source?: string): Post[] {
       return (db.prepare(`SELECT p.* FROM posts p
         JOIN client_posts cp ON cp.post_id = p.id AND cp.client_id = ?
         LEFT JOIN recommendations r ON r.post_id = p.id AND r.client_id = ?
-        WHERE r.id IS NULL ORDER BY p.created_at DESC LIMIT ?`).all(clientId, clientId, limit) as Row[]).map(toPost);
+        WHERE r.id IS NULL AND (? IS NULL OR p.source = ?) ORDER BY p.created_at DESC LIMIT ?`)
+        .all(clientId, clientId, source ?? null, source ?? null, limit) as Row[]).map(toPost);
     },
 
     saveRecommendation(rec: Omit<Recommendation, 'id' | 'clientId' | 'createdAt'> & { id?: string }): Recommendation {

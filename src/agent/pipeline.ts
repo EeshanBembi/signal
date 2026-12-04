@@ -31,7 +31,7 @@ export interface RunSummary {
  */
 export async function runOnce(
   scope: ClientScope, client: ClientConfig, llm: Llm,
-  opts: { limit?: number; notifier?: Notifier } = {},
+  opts: { limit?: number; notifier?: Notifier; source?: string } = {},
 ): Promise<RunSummary> {
   const notifier = opts.notifier ?? silentNotifier;
   const brief = new BriefContext(client.brief);
@@ -40,7 +40,7 @@ export async function runOnce(
 
   const summary: RunSummary = { ranked: 0, surfaced: 0, skipped: 0, needsHuman: 0, failed: 0, heldBack: 0, errors: [], health };
 
-  for (const post of scope.listUnrankedPosts(opts.limit ?? 20)) {
+  for (const post of scope.listUnrankedPosts(opts.limit ?? 20, opts.source)) {
     const outcome = await rankPost(llm, client, brief, post);
     scope.logLlmCall({ purpose: 'rank', model: llm.name, ok: !!outcome.result, latencyMs: outcome.latencyMs });
     if (!outcome.result) {

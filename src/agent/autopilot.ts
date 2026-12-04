@@ -52,12 +52,12 @@ export class Autopilot {
   }
 
   /** Queues a cycle; returns false if one is already queued or running for this client. */
-  trigger(clientId: string, trigger: 'manual' | 'autopilot' = 'manual'): boolean {
+  trigger(clientId: string, trigger: 'manual' | 'autopilot' = 'manual', opts: { rankOnly?: boolean; rankLimit?: number; source?: string } = {}): boolean {
     if (this.running.has(clientId)) return false;
     const { config, scope } = this.app.client(clientId);
     this.running.add(clientId);
     this.queue = this.queue
-      .then(() => runCycle(scope, config, this.app.env, this.model(), { trigger, notifier: this.opts.notifier }))
+      .then(() => runCycle(scope, config, this.app.env, this.model(), { trigger, notifier: this.opts.notifier, ...opts }))
       .catch((e: Error) => console.error(`signal: cycle for ${clientId} failed: ${e.message}`))
       .finally(() => this.running.delete(clientId));
     return true;
