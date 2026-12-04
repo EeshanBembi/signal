@@ -22,8 +22,13 @@ function staticPath(href: string): string {
   return r ? `${clean}r/${r}/` : clean;
 }
 
+// Hosts with a strict content-security policy often allow Google Fonts but not rsms.me.
+const FONT = '<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap">';
+
 const rewrite = (html: string) =>
-  html.replace(/(href|action)="(\/[^"]*)"/g, (_, attr: string, href: string) => `${attr}="${base}${staticPath(href)}"`);
+  html
+    .replace(/<link rel="preconnect" href="https:\/\/rsms\.me"><link rel="stylesheet" href="https:\/\/rsms\.me\/inter\/inter\.css">/, FONT)
+    .replace(/(href|action)="(\/[^"]*)"/g, (_, attr: string, href: string) => `${attr}="${base}${staticPath(href)}"`);
 
 const pages = new Set(['/', '/sources', '/new']);
 for (const id of app.clients.keys()) {
